@@ -1,48 +1,62 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-                {{ __('Dashboard Administrator') }}
-            </h2>
-            <span class="px-3 py-1 text-xs font-bold rounded-full bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 uppercase tracking-wider">
-                Role: Admin
-            </span>
-        </div>
+        <h2 class="font-brand font-bold text-xl text-slate-800 leading-tight">
+            Ringkasan Administrator Sistem
+        </h2>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
-                <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">
-                    Selamat datang kembali, {{ Auth::user()->name }}!
-                </h3>
-                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                    Anda memiliki hak akses penuh untuk mengelola pengguna, data destinasi wisata, kategori, dan memonitor seluruh transaksi sistem.
-                </p>
+    <div class="space-y-6">
+        <!-- Kartu Metrik ala Metis Dashboard -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Destinasi Wisata</span>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="text-3xl font-black text-slate-900 font-brand">{{ \App\Models\Wisata::count() }}</span>
+                    <span class="text-xs font-semibold text-blue-600">Terdaftar</span>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border-l-4 border-red-500">
-                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Manajemen Akun</p>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">Kelola Pengguna</p>
-                    <a href="{{ route('admin.users.index') }}" class="inline-block mt-2 text-xs font-semibold text-red-600 dark:text-red-400 hover:underline">
-                        Atur Role &amp; Blokir Pengguna &rarr;
-                    </a>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Tiket Terbayar</span>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="text-3xl font-black text-emerald-600 font-brand">{{ \App\Models\Pemesanan::where('status', 'paid')->count() }}</span>
+                    <span class="text-xs font-semibold text-emerald-600">Aktif</span>
                 </div>
+            </div>
 
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border-l-4 border-indigo-500">
-                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Pusat Manajemen</p>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">Kelola Sistem</p>
-                    <a href="{{ route('manajemen.ringkasan') }}" class="inline-block mt-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-                        Buka Ringkasan Manajemen &rarr;
-                    </a>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pengajuan Refund</span>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="text-3xl font-black text-purple-600 font-brand">{{ \App\Models\Pemesanan::where('status', 'refund')->count() }}</span>
+                    <span class="text-xs font-semibold text-purple-600">Menunggu</span>
                 </div>
+            </div>
 
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border-l-4 border-emerald-500">
-                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Hak Akses Role</p>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">Full Permissions</p>
-                    <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Spatie Laravel Permission aktif</p>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Pengguna</span>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="text-3xl font-black text-slate-900 font-brand">{{ \App\Models\User::count() }}</span>
+                    <span class="text-xs font-semibold text-slate-500">Akun</span>
                 </div>
+            </div>
+        </div>
+
+        <!-- Banner Otoritas -->
+        <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-lg font-bold text-slate-900 font-brand">Otoritas Penuh Sistem</h3>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                Sebagai Administrator, Anda memiliki akses penuh untuk memantau pemesanan tiket seluruh destinasi, mengelola status akun pengguna, menyetujui pengembalian dana, serta menambahkan atau mengedit destinasi wisata.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <a href="{{ route('admin.users.index') }}" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition font-brand uppercase tracking-wider">
+                    Kelola Pengguna
+                </a>
+                <a href="{{ route('wisata.create') }}" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow transition font-brand uppercase tracking-wider">
+                    Tambah Wisata
+                </a>
+                <a href="{{ route('pemesanan.index') }}" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition font-brand uppercase tracking-wider border border-slate-300">
+                    Semua Pemesanan
+                </a>
             </div>
         </div>
     </div>
