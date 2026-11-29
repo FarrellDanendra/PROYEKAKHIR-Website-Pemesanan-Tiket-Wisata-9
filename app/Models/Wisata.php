@@ -18,7 +18,6 @@ class Wisata extends Model
     protected $table = 'wisatas';
 
     protected $fillable = [
-        'kode_wisata',
         'kategori_wisata_id',
         'user_id',
         'nama',

@@ -15,10 +15,9 @@
                             📍 {{ $w->lokasi }}
                         </p>
                         <p class="text-xs text-gray-400 mt-1">
-                            Kode: <span class="font-mono font-semibold">{{ $w->kode_wisata ?? '-' }}</span> | Pemesanan: {{ $w->pemesanans_count }}x
+                            Pemesanan: {{ $w->pemesanans_count }}x
                         </p>
 
-                        <!-- Label khusus pembeda akun pengelola -->
                         @if (auth()->check() && auth()->user()->hasRole('pengelola'))
                             <div class="mt-3">
                                 @if ($w->user_id === auth()->id())
@@ -35,7 +34,6 @@
                     </x-kartu-wisata>
                 </a>
 
-                <!-- Tombol Aksi Edit & Hapus (Admin untuk semua, Pengelola untuk miliknya) -->
                 @if (auth()->check() && (auth()->user()->hasRole('admin') || (auth()->user()->hasRole('pengelola') && $w->user_id === auth()->id())))
                     <div class="p-4 bg-gray-50 dark:bg-gray-800/80 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between text-xs font-semibold">
                         <span class="text-gray-400 text-[11px]">
@@ -60,7 +58,6 @@
         @endforeach
     </div>
 
-    <!-- Pagination -->
     <div class="mt-6">
         {{ $wisatas->links() }}
     </div>

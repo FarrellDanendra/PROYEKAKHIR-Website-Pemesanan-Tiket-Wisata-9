@@ -1,91 +1,101 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-                {{ __('Dashboard Petugas — Riwayat Tiket Terkonfirmasi') }}
+            <h2 class="font-brand font-bold text-xl text-slate-800 leading-tight">
+                Riwayat Tiket Terverifikasi Petugas
             </h2>
-            <a href="{{ route('petugas.checkin') }}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-md">
-                + Input Kode Tiket
+            <a href="{{ route('petugas.checkin') }}" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition font-brand uppercase tracking-wider">
+                Check In Tiket
             </a>
         </div>
     </x-slot>
 
-    <div class="py-10">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="space-y-6">
+        <!-- Form Filter Pencarian Metis Style -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <form action="{{ route('petugas.dashboard') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label for="tanggal" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Tanggal Kunjungan</label>
+                    <input type="date" name="tanggal" id="tanggal" value="{{ request('tanggal') }}"
+                           class="w-full text-sm rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+                </div>
 
-            <!-- Filter Pencarian Tanggal, Bulan, Destinasi -->
-            <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-6">
-                <form action="{{ route('petugas.dashboard') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                    <div>
-                        <label for="tanggal" class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400">Tanggal Kunjungan</label>
-                        <input type="date" name="tanggal" id="tanggal" value="{{ request('tanggal') }}"
-                               class="mt-1 block w-full text-sm rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                    </div>
+                <div>
+                    <label for="bulan" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Bulan</label>
+                    <input type="month" name="bulan" id="bulan" value="{{ request('bulan') }}"
+                           class="w-full text-sm rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+                </div>
 
-                    <div>
-                        <label for="bulan" class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400">Bulan</label>
-                        <input type="month" name="bulan" id="bulan" value="{{ request('bulan') }}"
-                               class="mt-1 block w-full text-sm rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                    </div>
+                <div>
+                    <label for="wisata_id" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Destinasi</label>
+                    <select name="wisata_id" id="wisata_id"
+                            class="w-full text-sm rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+                        <option value="">Semua Destinasi</option>
+                        @foreach ($destinasis as $d)
+                            <option value="{{ $d->id }}" {{ request('wisata_id') == $d->id ? 'selected' : '' }}>
+                                {{ $d->nama }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
 
-                    <div>
-                        <label for="wisata_id" class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400">Destinasi</label>
-                        <select name="wisata_id" id="wisata_id"
-                                class="mt-1 block w-full text-sm rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                            <option value="">Semua Destinasi</option>
-                            @foreach ($destinasis as $d)
-                                <option value="{{ $d->id }}" {{ request('wisata_id') == $d->id ? 'selected' : '' }}>
-                                    {{ $d->nama }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                <div class="flex space-x-2">
+                    <button type="submit" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition font-brand uppercase tracking-wider">
+                        Cari
+                    </button>
+                    <a href="{{ route('petugas.dashboard') }}" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </div>
 
-                    <div class="flex space-x-2">
-                        <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-md">
-                            Cari
-                        </button>
-                        <a href="{{ route('petugas.dashboard') }}" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-semibold rounded-md">
-                            Reset
-                        </a>
-                    </div>
-                </form>
-            </div>
-
-            <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead class="bg-gray-50 dark:bg-gray-700/50">
+        <!-- Tabel Riwayat Metis Style -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kode Tiket</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Destinasi</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pelanggan</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal Kunjungan</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Waktu Konfirmasi</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Aksi</th>
+                            <th class="px-6 py-3.5 text-left">Kode Tiket</th>
+                            <th class="px-6 py-3.5 text-left">Destinasi</th>
+                            <th class="px-6 py-3.5 text-left">Nama Pemesan</th>
+                            <th class="px-6 py-3.5 text-left">Tanggal Kunjungan</th>
+                            <th class="px-6 py-3.5 text-left">Jumlah Tiket</th>
+                            <th class="px-6 py-3.5 text-left">Status</th>
+                            <th class="px-6 py-3.5 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                        @forelse ($riwayats as $r)
-                            <tr>
-                                <td class="px-6 py-4 font-mono font-bold text-sm text-indigo-600">{{ $r->kode_tiket }}</td>
-                                <td class="px-6 py-4 text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $r->wisata->nama ?? '-' }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{{ $r->nama_pemesan ?? $r->user->name ?? '-' }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">{{ $r->tanggal_kunjungan->format('d M Y') }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">{{ $r->used_at ? $r->used_at->format('d M Y H:i') : '-' }}</td>
-                                <td class="px-6 py-4 text-sm text-right">
-                                    <a href="{{ route('petugas.show', $r) }}" class="text-indigo-600 hover:underline font-semibold">Detail</a>
+                    <tbody class="divide-y divide-slate-200 text-sm">
+                        @forelse ($pemesanans as $p)
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="px-6 py-4 font-mono font-bold text-blue-600">{{ $p->kode_tiket }}</td>
+                                <td class="px-6 py-4 font-semibold text-slate-900">{{ $p->wisata->nama ?? '-' }}</td>
+                                <td class="px-6 py-4 text-slate-600">{{ $p->nama_pemesan ?? $p->user->name ?? '-' }}</td>
+                                <td class="px-6 py-4 text-slate-600">{{ $p->tanggal_kunjungan->format('d M Y') }}</td>
+                                <td class="px-6 py-4 text-slate-900 font-medium">{{ $p->jumlah_tiket }} orang</td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2.5 py-1 text-xs font-bold uppercase rounded-full {{ $p->status === 'sudah_digunakan' ? 'bg-teal-100 text-teal-800' : 'bg-emerald-100 text-emerald-800' }}">
+                                        {{ str_replace('_', ' ', $p->status) }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <a href="{{ route('petugas.show', $p) }}" class="text-blue-600 hover:underline font-bold text-xs uppercase tracking-wider">
+                                        Detail
+                                    </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-8 text-center text-gray-500">Belum ada tiket yang dikonfirmasi.</td>
+                                <td colspan="7" class="px-6 py-8 text-center text-slate-400 text-sm">Belum ada riwayat tiket terverifikasi.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
 
-            <div>{{ $riwayats->links() }}</div>
+            <div class="p-4 border-t border-slate-200">
+                {{ $pemesanans->links() }}
+            </div>
         </div>
     </div>
 </x-app-layout>

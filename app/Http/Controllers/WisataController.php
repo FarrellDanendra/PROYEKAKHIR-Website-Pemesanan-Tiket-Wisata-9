@@ -23,14 +23,14 @@ class WisataController extends Controller
         $query = Wisata::with(['kategori', 'fasilitas', 'pengelola'])
             ->withCount('pemesanans');
 
+        // Pencarian Kata Kunci (Nama, Lokasi, Deskripsi)
         if ($request->filled('cari')) {
             $cari = $request->input('cari');
             $query->where(function ($q) use ($cari) {
                 $q
                     ->where('nama', 'like', "%{$cari}%")
                     ->orWhere('lokasi', 'like', "%{$cari}%")
-                    ->orWhere('deskripsi', 'like', "%{$cari}%")
-                    ->orWhere('kode_wisata', 'like', "%{$cari}%");
+                    ->orWhere('deskripsi', 'like', "%{$cari}%");
             });
         }
 
@@ -78,7 +78,6 @@ class WisataController extends Controller
         $fasilitasIds = $request->input('fasilitas', []);
         $fasilitasLainnya = $request->input('fasilitas_lainnya');
 
-        // Susun array metode pembayaran custom
         $metodeList = [];
         $namas = $request->input('metode_nama', []);
         $nomors = $request->input('metode_nomor', []);
@@ -118,7 +117,7 @@ class WisataController extends Controller
 
         $wisata->fasilitas()->sync(array_unique($fasilitasIds));
 
-        return redirect()->route('wisata.index')->with('success', 'Destinasi wisata dan metode pembayaran berhasil ditambahkan!');
+        return redirect()->route('wisata.index')->with('success', 'Destinasi wisata berhasil ditambahkan!');
     }
 
     public function show(Wisata $wisata): View

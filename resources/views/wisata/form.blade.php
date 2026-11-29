@@ -3,20 +3,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <div class="space-y-6">
-    <!-- Kode Wisata -->
-    <div>
-        <label for="kode_wisata" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Kode Wisata <span class="text-red-500">*</span>
-        </label>
-        <input type="text" name="kode_wisata" id="kode_wisata"
-               value="{{ old('kode_wisata', $wisata->kode_wisata ?? '') }}"
-               placeholder="Contoh: WST-001"
-               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm">
-        @error('kode_wisata')
-            <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-        @enderror
-    </div>
-
     <!-- Nama Destinasi Wisata -->
     <div>
         <label for="nama" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -64,7 +50,7 @@
         @enderror
     </div>
 
-    <!-- FITUR METODE PEMBAYARAN DINAMIS (MINIMAL 1, BISA TAMBAH SESUKA HATI) -->
+    <!-- FITUR METODE PEMBAYARAN DINAMIS -->
     @php
         $existingMetode = old('metode_nama')
             ? collect(old('metode_nama'))->map(fn($nama, $idx) => ['nama' => $nama, 'nomor' => old('metode_nomor')[$idx] ?? ''])->toArray()
@@ -155,7 +141,6 @@
             <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
         @enderror
 
-        <!-- Wadah Peta Leaflet Maps -->
         <div id="map-picker" class="w-full h-64 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden shadow-inner z-0"></div>
     </div>
 
@@ -291,10 +276,9 @@
     </div>
 </div>
 
-<!-- SCRIPT PETA INTERAKTIF GMAPS / OPENSTREETMAP -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const defaultLat = -7.797068; // Yogyakarta
+    const defaultLat = -7.797068;
     const defaultLng = 110.370529;
 
     const map = L.map('map-picker').setView([defaultLat, defaultLng], 11);

@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreWisataRequest extends FormRequest
 {
@@ -22,7 +21,6 @@ class StoreWisataRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kode_wisata' => ['required', 'string', 'max:50', Rule::unique('wisatas', 'kode_wisata')],
             'nama' => ['required', 'string', 'max:150'],
             'kategori_wisata_id' => ['required', 'exists:kategori_wisatas,id'],
             'harga_tiket' => ['required', 'numeric', 'min:0'],
@@ -47,7 +45,6 @@ class StoreWisataRequest extends FormRequest
     {
         return [
             'required' => ':attribute wajib diisi.',
-            'unique' => ':attribute sudah digunakan, pilih kode lain.',
             'required_if' => ':attribute wajib diisi ketika status operasional wisata buka.',
             'numeric' => ':attribute harus berupa angka.',
             'min' => ':attribute minimal diisi :min item.',
@@ -66,7 +63,6 @@ class StoreWisataRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'kode_wisata' => 'Kode Wisata',
             'nama' => 'Nama Destinasi Wisata',
             'kategori_wisata_id' => 'Kategori Wisata',
             'harga_tiket' => 'Harga Tiket Masuk',

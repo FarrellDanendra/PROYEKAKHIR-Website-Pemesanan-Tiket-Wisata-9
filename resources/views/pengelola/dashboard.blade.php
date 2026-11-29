@@ -1,42 +1,60 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-                {{ __('Dashboard Pengelola Wisata') }}
-            </h2>
-            <span class="px-3 py-1 text-xs font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200 uppercase tracking-wider">
-                Role: Pengelola
-            </span>
-        </div>
+        <h2 class="font-brand font-bold text-xl text-slate-800 leading-tight">
+            Dashboard Pengelola Wisata
+        </h2>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            <!-- Kartu Selamat Datang -->
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
-                <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">
-                    Halo, {{ Auth::user()->name }}!
-                </h3>
-                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                    Di dashboard ini Anda dapat mengelola destinasi wisata yang Anda miliki, memvalidasi pemesanan tiket wisatawan, dan meninjau laporan pendapatan.
-                </p>
+    <div class="space-y-6">
+        @php
+            $myWisataIds = \App\Models\Wisata::where('user_id', auth()->id())->pluck('id');
+            $totalWisata = $myWisataIds->count();
+            $tiketTerjual = \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->where('status', 'paid')->count();
+            $refundMenunggu = \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->where('status', 'refund')->count();
+        @endphp
+
+        <!-- Kartu Metrik Metis -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Destinasi Kelolaan Anda</span>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="text-3xl font-black text-slate-900 font-brand">{{ $totalWisata }}</span>
+                    <span class="text-xs font-semibold text-blue-600">Destinasi Aktif</span>
+                </div>
             </div>
 
-            <!-- Menu Tindakan Cepat Pengelola -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border-l-4 border-amber-500">
-                    <h4 class="font-semibold text-gray-900 dark:text-gray-100">Area Bersama Manajemen</h4>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Akses halaman ringkasan bersama yang diproteksi role admin & pengelola.</p>
-                    <a href="{{ route('manajemen.ringkasan') }}" class="inline-block mt-3 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-md">
-                        Buka Halaman Ringkasan
-                    </a>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Tiket Terjual (Paid)</span>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="text-3xl font-black text-emerald-600 font-brand">{{ $tiketTerjual }}</span>
+                    <span class="text-xs font-semibold text-emerald-600">Pengunjung</span>
                 </div>
+            </div>
 
-                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border-l-4 border-blue-500">
-                    <h4 class="font-semibold text-gray-900 dark:text-gray-100">Informasi Akun</h4>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Email: {{ Auth::user()->email }}</p>
-                    <p class="text-xs text-blue-600 dark:text-blue-400 mt-2">Daftar permission: kelola kategori, kelola wisata, verifikasi pemesanan, lihat laporan.</p>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pengajuan Refund Masuk</span>
+                <div class="mt-4 flex items-baseline justify-between">
+                    <span class="text-3xl font-black text-purple-600 font-brand">{{ $refundMenunggu }}</span>
+                    <span class="text-xs font-semibold text-purple-600">Perlu Diproses</span>
                 </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-lg font-bold text-slate-900 font-brand">Aksi Cepat Pengelolaan</h3>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                Kelola informasi operasional destinasi wisata Anda, pantau pemesanan masuk dari wisatawan secara real-time, dan tentukan keputusan pengembalian dana tiket.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <a href="{{ route('wisata.create') }}" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition font-brand uppercase tracking-wider">
+                    Tambah Wisata Baru
+                </a>
+                <a href="{{ route('pemesanan.index') }}" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow transition font-brand uppercase tracking-wider">
+                    Pesanan Masuk Wisata
+                </a>
+                <a href="{{ route('laporan.index') }}" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition font-brand uppercase tracking-wider border border-slate-300">
+                    Laporan Pendapatan
+                </a>
             </div>
         </div>
     </div>
