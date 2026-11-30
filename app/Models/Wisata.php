@@ -101,4 +101,9 @@ class Wisata extends Model
     {
         return $this->hasMany(Pemesanan::class, 'wisata_id');
     }
+
+    public function testimonis(): HasMany
+    {
+        return $this->hasMany(Testimoni::class, 'wisata_id')->latest();
+    }
 }

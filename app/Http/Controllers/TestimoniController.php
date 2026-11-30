@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Testimoni;
+use App\Models\Wisata;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class TestimoniController extends Controller
+{
+    public function store(Request $request, Wisata $wisata): RedirectResponse
+    {
+        $validated = $request->validate([
+            'rating' => ['required', 'numeric', 'min:0.5', 'max:5'],
+            'pesan' => ['required', 'string', 'max:1000'],
+            'media.*' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm', 'max:20480'],
+        ], [
+            'rating.required' => 'Rating bintang wajib dipilih.',
+            'pesan.required' => 'Pesan testimoni wajib diisi.',
+        ]);
+
+        $mediaItems = [];
+        if ($request->hasFile('media')) {
+            foreach ($request->file('media') as $file) {
+                $mime = $file->getMimeType() ?? '';
+                $type = str_starts_with($mime, 'video/') ? 'video' : 'image';
+                $path = $file->store('testimoni', 'public');
+                $mediaItems[] = [
+                    'type' => $type,
+                    'path' => $path,
+                ];
+            }
+        }
+
+        Testimoni::create([
+            'user_id' => $request->user()->id,
+            'wisata_id' => $wisata->id,
+            'rating' => round((float) $validated['rating'] * 2) / 2,
+            'pesan' => $validated['pesan'],
+            'media' => $mediaItems,
+        ]);
+
+        return back()->with('success', 'Terima kasih! Testimoni dan rating Anda berhasil ditambahkan.');
+    }
+}

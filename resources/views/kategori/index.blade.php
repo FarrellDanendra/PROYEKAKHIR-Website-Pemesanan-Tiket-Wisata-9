@@ -1,54 +1,61 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-                {{ __('Kelola Kategori Wisata') }}
-            </h2>
-            <a href="{{ route('kategori.create') }}" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-md shadow-sm">
-                + Tambah Kategori
-            </a>
-        </div>
+        <span class="font-brand font-bold text-slate-800">Kelola Kategori Wisata</span>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            @if (session('success'))
-                <div class="p-4 bg-emerald-50 dark:bg-emerald-900/40 border-l-4 border-emerald-500 rounded-md">
-                    <p class="text-sm font-semibold text-emerald-800 dark:text-emerald-200">{{ session('success') }}</p>
-                </div>
-            @endif
-
-            <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg overflow-hidden">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead class="bg-gray-50 dark:bg-gray-700/50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Nama Kategori</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Slug</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Jumlah Destinasi</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                        @foreach ($kategoris as $k)
-                            <tr>
-                                <td class="px-6 py-4 text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $k->nama }}</td>
-                                <td class="px-6 py-4 text-sm font-mono text-gray-500">{{ $k->slug }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">{{ $k->wisatas_count }} Wisata</td>
-                                <td class="px-6 py-4 text-sm text-right space-x-3">
-                                    <a href="{{ route('kategori.edit', $k) }}" class="text-amber-600 hover:underline">Edit</a>
-                                    <form action="{{ route('kategori.destroy', $k) }}" method="POST" class="inline" onsubmit="return confirm('Hapus kategori ini?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-red-600 hover:underline">Hapus</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-slate-800 font-brand">Daftar Kategori Destinasi</h2>
+                <p class="text-xs text-slate-500">Kelompokkan destinasi wisata berdasarkan kategori yang tersedia.</p>
             </div>
+            <a href="{{ route('kategori.create') }}" class="px-5 py-2.5 bg-[#1C3FAA] hover:bg-blue-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow transition inline-flex items-center gap-2 self-start">
+                <i class="fas fa-plus"></i> Tambah Kategori
+            </a>
+        </div>
 
-            <div>{{ $kategoris->links() }}</div>
+        @if (session('success'))
+            <div class="p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-xl shadow-sm">
+                <p class="text-sm font-semibold text-emerald-800">{{ session('success') }}</p>
+            </div>
+        @endif
+
+        <div class="rubick-card overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200">
+                <thead class="bg-slate-50">
+                    <tr>
+                        <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Nama Kategori</th>
+                        <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Slug</th>
+                        <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Jumlah Destinasi</th>
+                        <th class="px-6 py-3.5 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white">
+                    @foreach ($kategoris as $k)
+                        <tr class="hover:bg-slate-50/70 transition">
+                            <td class="px-6 py-4 text-sm font-bold text-slate-800">{{ $k->nama }}</td>
+                            <td class="px-6 py-4 text-sm font-mono text-slate-500">{{ $k->slug }}</td>
+                            <td class="px-6 py-4 text-sm">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-[#1C3FAA]">
+                                    {{ $k->wisatas_count }} Wisata
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-right space-x-3">
+                                <a href="{{ route('kategori.edit', $k) }}" class="text-amber-600 hover:underline font-bold">Edit</a>
+                                <form action="{{ route('kategori.destroy', $k) }}" method="POST" class="inline" onsubmit="return confirm('Hapus kategori ini?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-rose-600 hover:underline font-bold">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+
+            <div class="p-4 border-t border-slate-100">
+                {{ $kategoris->links() }}
+            </div>
         </div>
     </div>
 </x-app-layout>

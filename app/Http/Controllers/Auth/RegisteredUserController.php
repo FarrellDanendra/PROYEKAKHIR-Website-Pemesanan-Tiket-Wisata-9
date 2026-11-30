@@ -33,12 +33,20 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'no_telepon' => ['required', 'regex:/^[0-9]{12,13}$/'],
+            'alamat' => ['required', 'string', 'max:500'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'no_telepon.required' => 'Nomor telepon wajib diisi.',
+            'no_telepon.regex' => 'Nomor telepon wajib berupa angka 12 sampai 13 digit.',
+            'alamat.required' => 'Alamat lengkap wajib diisi.',
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
+            'no_telepon' => $request->no_telepon,
+            'alamat' => $request->alamat,
             'password' => Hash::make($request->password),
             'role' => 'wisatawan',
         ]);

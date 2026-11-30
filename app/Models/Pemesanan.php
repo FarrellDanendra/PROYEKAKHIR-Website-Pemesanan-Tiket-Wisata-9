@@ -26,6 +26,8 @@ class Pemesanan extends Model
         'tanggal_kunjungan',
         'jumlah_tiket',
         'total_harga',
+        'kode_promo',
+        'diskon',
         'status',
         'batas_bayar',
         'paid_at',
@@ -63,14 +65,38 @@ class Pemesanan extends Model
         $now = Carbon::now();
         $today = Carbon::today()->toDateString();
 
-        static::where('status', 'pending')
+        $expiredPending = static::with('wisata')
+            ->where('status', 'pending')
             ->whereNotNull('batas_bayar')
             ->where('batas_bayar', '<=', $now)
-            ->update(['status' => 'kadaluarsa']);
+            ->get();
 
-        static::where('status', 'paid')
+        foreach ($expiredPending as $p) {
+            $p->update(['status' => 'kadaluarsa']);
+            Notifikasi::kirim(
+                $p->user_id,
+                'Tiket Kadaluarsa',
+                "Pembayaran tiket {$p->kode_tiket} untuk " . ($p->wisata->nama ?? 'destinasi') . " melewati batas waktu 5 menit sehingga otomatis kadaluarsa.",
+                route('pemesanan.show', $p),
+                'status_tiket'
+            );
+        }
+
+        $expiredPaid = static::with('wisata')
+            ->where('status', 'paid')
             ->whereDate('tanggal_kunjungan', '<', $today)
-            ->update(['status' => 'kadaluarsa']);
+            ->get();
+
+        foreach ($expiredPaid as $p) {
+            $p->update(['status' => 'kadaluarsa']);
+            Notifikasi::kirim(
+                $p->user_id,
+                'Tiket Kadaluarsa',
+                "Tiket {$p->kode_tiket} untuk " . ($p->wisata->nama ?? 'destinasi') . " telah melewati tanggal kunjungan sehingga berstatus kadaluarsa.",
+                route('pemesanan.show', $p),
+                'status_tiket'
+            );
+        }
     }
 
     public function isRefundable(): bool

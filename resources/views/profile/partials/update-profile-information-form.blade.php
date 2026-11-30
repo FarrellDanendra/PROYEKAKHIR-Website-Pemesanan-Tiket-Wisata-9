@@ -47,6 +47,21 @@
             @endif
         </div>
 
+        <div>
+            <x-input-label for="no_telepon" :value="__('Nomor Telepon (12-13 digit)')" />
+            <x-text-input id="no_telepon" name="no_telepon" type="text" minlength="12" maxlength="13" pattern="[0-9]{12,13}"
+                          oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 13);"
+                          class="mt-1 block w-full" :value="old('no_telepon', $user->no_telepon)" placeholder="Contoh: 081234567890" />
+            <x-input-error class="mt-2" :messages="$errors->get('no_telepon')" />
+        </div>
+
+        <div>
+            <x-input-label for="alamat" :value="__('Alamat Lengkap')" />
+            <textarea id="alamat" name="alamat" rows="3" placeholder="Masukkan alamat lengkap Anda..."
+                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">{{ old('alamat', $user->alamat) }}</textarea>
+            <x-input-error class="mt-2" :messages="$errors->get('alamat')" />
+        </div>
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 

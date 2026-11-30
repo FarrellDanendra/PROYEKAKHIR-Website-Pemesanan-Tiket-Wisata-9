@@ -1,65 +1,65 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-                {{ __('Daftar Pemesanan Tiket') }}
-            </h2>
-
-            @hasanyrole('admin|pengelola')
-                <div class="inline-flex rounded-md shadow-sm" role="group">
-                    <a href="{{ route('pemesanan.index', ['tab' => 'kelola']) }}"
-                       class="px-4 py-2 text-xs font-bold rounded-l-lg border {{ ($tab ?? 'kelola') === 'kelola' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-700 hover:bg-gray-50 border-gray-300' }}">
-                        {{ auth()->user()->hasRole('admin') ? 'Semua Pesanan Sistem' : 'Pesanan Masuk Wisata Saya' }}
-                    </a>
-                    <a href="{{ route('pemesanan.index', ['tab' => 'saya']) }}"
-                       class="px-4 py-2 text-xs font-bold rounded-r-lg border-t border-b border-r {{ ($tab ?? '') === 'saya' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-700 hover:bg-gray-50 border-gray-300' }}">
-                        Tiket Pribadi Saya
-                    </a>
+    <div class="bg-gray-50 py-10 px-4 sm:px-6 lg:px-8 min-h-[calc(100vh-200px)]">
+        <div class="max-w-7xl mx-auto space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <span class="text-xs uppercase font-bold tracking-widest text-travela-navy font-brand">Riwayat &amp; Tiket</span>
+                    <h2 class="font-brand font-extrabold text-2xl sm:text-3xl text-gray-900 leading-tight">
+                        {{ __('Daftar Pemesanan Tiket') }}
+                    </h2>
                 </div>
-            @endhasanyrole
-        </div>
-    </x-slot>
 
-    <div class="py-10">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+                @hasanyrole('admin|pengelola')
+                    <div class="inline-flex rounded-full shadow-sm bg-white p-1 border border-gray-200" role="group">
+                        <a href="{{ route('pemesanan.index', ['tab' => 'kelola']) }}"
+                           class="px-5 py-2 text-xs font-bold rounded-full transition {{ ($tab ?? 'kelola') === 'kelola' ? 'bg-travela-navy text-white shadow' : 'text-gray-600 hover:text-travela-navy' }}">
+                            {{ auth()->user()->hasRole('admin') ? 'Semua Pesanan Sistem' : 'Pesanan Masuk Wisata Saya' }}
+                        </a>
+                        <a href="{{ route('pemesanan.index', ['tab' => 'saya']) }}"
+                           class="px-5 py-2 text-xs font-bold rounded-full transition {{ ($tab ?? '') === 'saya' ? 'bg-travela-navy text-white shadow' : 'text-gray-600 hover:text-travela-navy' }}">
+                            Tiket Pribadi Saya
+                        </a>
+                    </div>
+                @endhasanyrole
+            </div>
 
             @if (session('success'))
-                <div class="p-4 bg-emerald-50 dark:bg-emerald-900/40 border-l-4 border-emerald-500 rounded-md">
-                    <p class="text-sm font-semibold text-emerald-800 dark:text-emerald-200">{{ session('success') }}</p>
+                <div class="p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-xl shadow-sm">
+                    <p class="text-sm font-semibold text-emerald-800">{{ session('success') }}</p>
                 </div>
             @endif
             @if (session('error'))
-                <div class="p-4 bg-rose-50 dark:bg-rose-900/40 border-l-4 border-rose-500 rounded-md">
-                    <p class="text-sm font-semibold text-rose-800 dark:text-rose-200">{{ session('error') }}</p>
+                <div class="p-4 bg-rose-50 border-l-4 border-rose-500 rounded-xl shadow-sm">
+                    <p class="text-sm font-semibold text-rose-800">{{ session('error') }}</p>
                 </div>
             @endif
             @if (session('info'))
-                <div class="p-4 bg-amber-50 dark:bg-amber-900/40 border-l-4 border-amber-500 rounded-md">
-                    <p class="text-sm font-semibold text-amber-800 dark:text-amber-200">{{ session('info') }}</p>
+                <div class="p-4 bg-blue-50 border-l-4 border-travela-navy rounded-xl shadow-sm">
+                    <p class="text-sm font-semibold text-travela-navy">{{ session('info') }}</p>
                 </div>
             @endif
 
             <!-- Form Filter Pencarian -->
-            <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-6">
+            <div class="bg-white shadow-sm rounded-2xl border border-gray-200 p-6">
                 <form action="{{ route('pemesanan.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                     <input type="hidden" name="tab" value="{{ $tab ?? 'kelola' }}">
 
                     <div>
-                        <label for="tanggal" class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400">Tanggal Kunjungan</label>
+                        <label for="tanggal" class="block text-xs font-bold uppercase tracking-wider text-gray-500">Tanggal Kunjungan</label>
                         <input type="date" name="tanggal" id="tanggal" value="{{ request('tanggal') }}"
-                               class="mt-1 block w-full text-sm rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                               class="mt-1.5 block w-full text-sm rounded-xl border-gray-300 bg-white text-gray-800 focus:border-travela-navy focus:ring-travela-navy">
                     </div>
 
                     <div>
-                        <label for="bulan" class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400">Bulan</label>
+                        <label for="bulan" class="block text-xs font-bold uppercase tracking-wider text-gray-500">Bulan</label>
                         <input type="month" name="bulan" id="bulan" value="{{ request('bulan') }}"
-                               class="mt-1 block w-full text-sm rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                               class="mt-1.5 block w-full text-sm rounded-xl border-gray-300 bg-white text-gray-800 focus:border-travela-navy focus:ring-travela-navy">
                     </div>
 
                     <div>
-                        <label for="wisata_id" class="block text-xs font-semibold uppercase text-gray-600 dark:text-gray-400">Destinasi</label>
+                        <label for="wisata_id" class="block text-xs font-bold uppercase tracking-wider text-gray-500">Destinasi</label>
                         <select name="wisata_id" id="wisata_id"
-                                class="mt-1 block w-full text-sm rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                class="mt-1.5 block w-full text-sm rounded-xl border-gray-300 bg-white text-gray-800 focus:border-travela-navy focus:ring-travela-navy">
                             <option value="">Semua Destinasi</option>
                             @foreach ($destinasis as $d)
                                 <option value="{{ $d->id }}" {{ request('wisata_id') == $d->id ? 'selected' : '' }}>
@@ -70,37 +70,38 @@
                     </div>
 
                     <div class="flex space-x-2">
-                        <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-md shadow-sm">
+                        <button type="submit" class="flex-1 px-5 py-2.5 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold uppercase tracking-wider rounded-full shadow transition font-brand">
                             Cari
                         </button>
-                        <a href="{{ route('pemesanan.index', ['tab' => $tab ?? 'kelola']) }}" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-semibold rounded-md hover:bg-gray-300">
+                        <a href="{{ route('pemesanan.index', ['tab' => $tab ?? 'kelola']) }}" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold uppercase tracking-wider rounded-full transition">
                             Reset
                         </a>
                     </div>
                 </form>
             </div>
 
-            <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead class="bg-gray-50 dark:bg-gray-700/50">
+            <!-- Tabel Pemesanan -->
+            <div class="bg-white shadow-sm rounded-2xl border border-gray-200 overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-slate-50">
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kode Tiket</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Destinasi</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pemesan</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Jumlah &amp; Total</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Aksi</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Kode Tiket</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Destinasi</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Pemesan</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Tanggal</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Jumlah &amp; Total</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3.5 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    <tbody class="divide-y divide-gray-100 bg-white">
                         @forelse ($pemesanans as $p)
-                            <tr>
-                                <td class="px-6 py-4 font-mono font-bold text-sm text-indigo-600 dark:text-indigo-400">{{ $p->kode_tiket }}</td>
-                                <td class="px-6 py-4 text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $p->wisata->nama ?? 'Wisata Dihapus' }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">{{ $p->nama_pemesan ?? $p->user->name ?? '-' }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">{{ $p->tanggal_kunjungan->format('d M Y') }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="px-6 py-4 font-mono font-bold text-sm text-travela-navy">{{ $p->kode_tiket }}</td>
+                                <td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ $p->wisata->nama ?? 'Wisata Dihapus' }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-600">{{ $p->nama_pemesan ?? $p->user->name ?? '-' }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-600">{{ $p->tanggal_kunjungan->format('d M Y') }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-900">
                                     {{ $p->jumlah_tiket }} tiket <br>
                                     <span class="text-xs font-bold text-emerald-600">Rp {{ number_format($p->total_harga, 0, ',', '.') }}</span>
                                 </td>
@@ -116,26 +117,26 @@
                                         ];
                                         [$badgeClass, $badgeLabel] = $badgeMap[$p->status] ?? ['bg-gray-100 text-gray-800', ucfirst($p->status)];
                                     @endphp
-                                    <span class="px-2.5 py-1 text-xs font-semibold rounded-full {{ $badgeClass }}">
+                                    <span class="px-3 py-1 text-xs font-bold rounded-full {{ $badgeClass }}">
                                         {{ $badgeLabel }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-xs text-right space-x-2 whitespace-nowrap">
-                                    <a href="{{ route('pemesanan.show', $p) }}" class="text-indigo-600 hover:underline font-semibold">Detail</a>
+                                    <a href="{{ route('pemesanan.show', $p) }}" class="text-travela-navy hover:underline font-bold">Detail</a>
 
                                     @if ($p->isPendingActive() && $p->user_id === auth()->id())
-                                        <a href="{{ route('pemesanan.pay', $p) }}" class="inline-block px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded font-semibold">
+                                        <a href="{{ route('pemesanan.pay', $p) }}" class="inline-block px-3 py-1 bg-travela-navy hover:bg-blue-900 text-white rounded-full font-semibold">
                                             Bayar
                                         </a>
                                     @endif
 
                                     @if ($p->status === 'paid')
-                                        <a href="{{ route('pemesanan.invoice', $p) }}" class="inline-block px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-semibold">
+                                        <a href="{{ route('pemesanan.invoice', $p) }}" class="inline-block px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-semibold">
                                             Invoice
                                         </a>
 
                                         @if ($p->isRefundable() && $p->user_id === auth()->id())
-                                            <a href="{{ route('pemesanan.refund.form', $p) }}" class="inline-block px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded font-semibold">
+                                            <a href="{{ route('pemesanan.refund.form', $p) }}" class="inline-block px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-full font-semibold">
                                                 Refund
                                             </a>
                                         @endif
@@ -144,7 +145,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">Belum ada riwayat pemesanan tiket pada daftar ini.</td>
+                                <td colspan="7" class="px-6 py-10 text-center text-sm text-gray-500">Belum ada riwayat pemesanan tiket pada daftar ini.</td>
                             </tr>
                         @endforelse
                     </tbody>
