@@ -6,7 +6,9 @@ use App\Http\Requests\StoreWisataRequest;
 use App\Http\Requests\UpdateWisataRequest;
 use App\Models\Fasilitas;
 use App\Models\KategoriWisata;
+use App\Models\Notifikasi;
 use App\Models\Pemesanan;
+use App\Models\Testimoni;
 use App\Models\Wisata;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -18,8 +20,12 @@ use Illuminate\View\View;
 
 class WisataController extends Controller
 {
-    public function index(Request $request): View|Response
+    public function index(Request $request): View|Response|RedirectResponse
     {
+        if ($request->user() && $request->user()->hasRole('petugas')) {
+            return redirect()->route('petugas.dashboard');
+        }
+
         $query = Wisata::with(['kategori', 'fasilitas', 'pengelola'])
             ->withCount('pemesanans');
 
@@ -55,12 +61,13 @@ class WisataController extends Controller
 
         $wisatas = $query->paginate(10)->withQueryString();
         $kategoris = KategoriWisata::orderBy('nama')->get();
+        $testimonis = Testimoni::with(['user', 'wisata'])->latest()->take(12)->get();
 
         if ($request->ajax()) {
             return response()->view('wisata.list', compact('wisatas'));
         }
 
-        return view('wisata.index', compact('wisatas', 'kategoris', 'sort', 'order'));
+        return view('wisata.index', compact('wisatas', 'kategoris', 'testimonis', 'sort', 'order'));
     }
 
     public function create(): View
@@ -117,12 +124,24 @@ class WisataController extends Controller
 
         $wisata->fasilitas()->sync(array_unique($fasilitasIds));
 
+        Notifikasi::kirimKeNonPetugas(
+            'Wisata Baru Dibuka',
+            "Destinasi wisata baru \"{$wisata->nama}\" kini telah dibuka! Lihat detail dan pesan tiket sekarang.",
+            route('wisata.show', $wisata),
+            'wisata_baru',
+            $request->user()->id
+        );
+
         return redirect()->route('wisata.index')->with('success', 'Destinasi wisata berhasil ditambahkan!');
     }
 
-    public function show(Wisata $wisata): View
+    public function show(Wisata $wisata): View|RedirectResponse
     {
-        $wisata->load(['kategori', 'fasilitas', 'pengelola']);
+        if (auth()->check() && auth()->user()->hasRole('petugas')) {
+            return redirect()->route('petugas.dashboard');
+        }
+
+        $wisata->load(['kategori', 'fasilitas', 'pengelola', 'testimonis.user']);
 
         $namaHari = [
             0 => 'Minggu', 1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu',

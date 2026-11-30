@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::table('wisatas', function (Blueprint $table) {
             if (Schema::hasColumn('wisatas', 'kode_wisata')) {
+                $table->dropUnique(['kode_wisata']);
                 $table->dropColumn('kode_wisata');
             }
         });

@@ -166,6 +166,121 @@
                     </form>
                 </div>
             </div>
+
+            <!-- Testimoni & Rating Pengunjung -->
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-200 p-6 sm:p-10 space-y-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                    <div>
+                        <span class="text-xs uppercase font-bold tracking-widest text-travela-navy font-brand">Ulasan Pengunjung</span>
+                        <h3 class="text-2xl font-extrabold text-gray-900 font-brand">Testimoni &amp; Rating Wisata</h3>
+                    </div>
+                    @if ($wisata->testimonis->count() > 0)
+                        <div class="flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-full">
+                            <i class="fas fa-star text-amber-400"></i>
+                            <span class="font-bold text-travela-navy text-sm">{{ number_format($wisata->testimonis->avg('rating'), 1) }} / 5.0</span>
+                            <span class="text-xs text-gray-500">({{ $wisata->testimonis->count() }} ulasan)</span>
+                        </div>
+                    @endif
+                </div>
+
+                @auth
+                    @unlessrole('petugas')
+                        <form action="{{ route('wisata.testimoni.store', $wisata) }}" method="POST" enctype="multipart/form-data" class="bg-slate-50 rounded-2xl p-6 border border-slate-200 space-y-4">
+                            @csrf
+                            <h4 class="font-bold text-gray-900 font-brand text-base">Bagikan Pengalaman Anda</h4>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="rating" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">
+                                        Rating Bintang (0.5 - 5.0) *
+                                    </label>
+                                    <select name="rating" id="rating" required class="w-full rounded-xl border-gray-300 bg-white text-sm font-semibold text-gray-800 focus:border-travela-navy focus:ring-travela-navy">
+                                        <option value="5">5.0 - Luar Biasa</option>
+                                        <option value="4.5">4.5 - Sangat Bagus</option>
+                                        <option value="4">4.0 - Bagus</option>
+                                        <option value="3.5">3.5 - Cukup Bagus</option>
+                                        <option value="3">3.0 - Cukup</option>
+                                        <option value="2.5">2.5 - Kurang</option>
+                                        <option value="2">2.0 - Buruk</option>
+                                        <option value="1">1.0 - Sangat Buruk</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="media" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">
+                                        Foto / Video (Bisa pilih beberapa)
+                                    </label>
+                                    <input type="file" name="media[]" id="media" multiple accept="image/*,video/*"
+                                           class="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-travela-navy file:text-white hover:file:bg-blue-900">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="pesan" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Pesan Testimoni *</label>
+                                <textarea name="pesan" id="pesan" rows="3" required placeholder="Ceritakan pengalaman seru Anda di destinasi ini..."
+                                          class="w-full rounded-xl border-gray-300 bg-white text-sm text-gray-800 focus:border-travela-navy focus:ring-travela-navy">{{ old('pesan') }}</textarea>
+                                @error('pesan') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                            </div>
+
+                            <button type="submit" class="px-6 py-2.5 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow transition font-brand uppercase tracking-wider">
+                                Kirim Testimoni
+                            </button>
+                        </form>
+                    @endunlessrole
+                @else
+                    <div class="p-4 bg-blue-50 rounded-xl text-xs text-travela-navy font-medium">
+                        <a href="{{ route('login') }}" class="font-bold underline">Masuk akun</a> untuk memberikan rating dan testimoni wisata ini.
+                    </div>
+                @endauth
+
+                <!-- Daftar Testimoni Wisata Ini (Dengan Foto & Video) -->
+                <div class="space-y-4">
+                    @forelse ($wisata->testimonis as $testi)
+                        <div class="p-5 rounded-2xl border border-gray-100 bg-gray-50/60 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-full bg-travela-navy text-white font-bold text-xs flex items-center justify-center">
+                                        {{ strtoupper(substr($testi->user->name ?? 'W', 0, 2)) }}
+                                    </div>
+                                    <div>
+                                        <h5 class="font-bold text-sm text-gray-900">{{ $testi->user->name ?? 'Wisatawan' }}</h5>
+                                        <span class="text-[11px] text-gray-400">{{ $testi->created_at->diffForHumans() }}</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 text-amber-400 text-xs">
+                                    @for ($i = 1; $i <= 5; $i++)
+                                        @if ($testi->rating >= $i)
+                                            <i class="fas fa-star"></i>
+                                        @elseif ($testi->rating >= $i - 0.5)
+                                            <i class="fas fa-star-half-alt"></i>
+                                        @else
+                                            <i class="far fa-star text-gray-300"></i>
+                                        @endif
+                                    @endfor
+                                    <span class="ml-1 font-bold text-gray-700">({{ number_format($testi->rating, 1) }})</span>
+                                </div>
+                            </div>
+
+                            <p class="text-sm text-gray-700 leading-relaxed">{{ $testi->pesan }}</p>
+
+                            @if (is_array($testi->media) && count($testi->media) > 0)
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                                    @foreach ($testi->media as $m)
+                                        @if (($m['type'] ?? '') === 'video')
+                                            <video controls class="w-full h-32 object-cover rounded-xl border border-gray-200 bg-black">
+                                                <source src="{{ asset('storage/' . $m['path']) }}">
+                                            </video>
+                                        @else
+                                            <img src="{{ asset('storage/' . $m['path']) }}" alt="Foto Testimoni" class="w-full h-32 object-cover rounded-xl border border-gray-200">
+                                        @endif
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="text-sm text-gray-400 text-center py-6">Belum ada testimoni untuk destinasi wisata ini. Jadilah yang pertama!</p>
+                    @endforelse
+                </div>
+            </div>
         </div>
     </div>
 </x-app-layout>

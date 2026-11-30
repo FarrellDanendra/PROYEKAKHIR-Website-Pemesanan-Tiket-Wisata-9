@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Notifikasi;
 use App\Models\Pemesanan;
 use App\Models\Wisata;
 use Carbon\Carbon;
@@ -48,6 +49,14 @@ class PetugasController extends Controller
             'used_at' => Carbon::now(),
             'verified_by' => $request->user()->id,
         ]);
+
+        Notifikasi::kirim(
+            $pemesanan->user_id,
+            'Tiket Sudah Digunakan',
+            "Tiket {$pemesanan->kode_tiket} untuk " . ($pemesanan->wisata->nama ?? 'destinasi') . " telah berhasil diverifikasi dan berstatus Sudah Digunakan.",
+            route('pemesanan.show', $pemesanan),
+            'status_tiket'
+        );
 
         return redirect()->route('petugas.show', $pemesanan)
             ->with('success', 'Kode pemesanan berhasil dikonfirmasi dan status berubah menjadi Sudah Digunakan.');

@@ -3,16 +3,25 @@
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\KategoriWisataController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PemesananController;
 use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PromoTiketController;
+use App\Http\Controllers\TestimoniController;
 use App\Http\Controllers\WisataController;
 use Illuminate\Support\Facades\Route;
 
-// 1. Halaman utama langsung menuju katalog wisata (Publik)
+// 1. Halaman utama langsung menuju katalog wisata (Publik) atau dashboard petugas
 Route::get('/', function () {
+    if (auth()->check() && auth()->user()->hasRole('petugas')) {
+        return redirect()->route('petugas.dashboard');
+    }
+
     return redirect()->route('wisata.index');
 });
+
+Route::post('/subscribe', [PromoTiketController::class, 'subscribe'])->name('subscribe');
 
 Route::view('/klien-api', 'klien.wisata')->name('klien.api');
 
@@ -70,6 +79,28 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
     // Halaman Bersama Admin & Pengelola
     Route::middleware('role:admin|pengelola')->prefix('manajemen')->name('manajemen.')->group(function () {
         Route::get('/ringkasan', fn () => view('manajemen.ringkasan'))->name('ringkasan');
+    });
+
+    // Promo Tiket & Subscriber (Admin & Pengelola)
+    Route::middleware('role:admin|pengelola')->prefix('admin/promo')->name('admin.promo.')->group(function () {
+        Route::get('/', [PromoTiketController::class, 'index'])->name('index');
+        Route::post('/', [PromoTiketController::class, 'store'])->name('store');
+        Route::patch('/{promo}/toggle', [PromoTiketController::class, 'toggle'])->name('toggle');
+        Route::delete('/{promo}', [PromoTiketController::class, 'destroy'])->name('destroy');
+        Route::post('/send', [PromoTiketController::class, 'sendToSubscriber'])->name('send');
+    });
+
+    // Testimoni Wisata (Wisatawan, Admin, Pengelola - kecuali Petugas)
+    Route::post('/wisata/{wisata}/testimoni', [TestimoniController::class, 'store'])
+        ->middleware('role:admin|pengelola|wisatawan')
+        ->name('wisata.testimoni.store');
+
+    // Notifikasi (Admin, Pengelola, Wisatawan - kecuali Petugas)
+    Route::middleware('role:admin|pengelola|wisatawan')->prefix('notifikasi')->name('notifikasi.')->group(function () {
+        Route::get('/{notifikasi}/read', [NotifikasiController::class, 'read'])->name('read');
+        Route::post('/read-all', [NotifikasiController::class, 'readAll'])->name('read-all');
+        Route::delete('/{notifikasi}', [NotifikasiController::class, 'destroy'])->name('destroy');
+        Route::delete('/', [NotifikasiController::class, 'destroyAll'])->name('destroy-all');
     });
 
     // CRUD Wisata (Hanya Admin & Pengelola - definisikan /create sebelum /{wisata})

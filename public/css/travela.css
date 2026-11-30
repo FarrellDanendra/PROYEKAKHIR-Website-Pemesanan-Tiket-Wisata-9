@@ -1,0 +1,90 @@
+/* Travela Public Tourism Theme */
+.bg-travela-navy {
+    background-color: #13357B;
+}
+
+.text-travela-navy {
+    color: #13357B;
+}
+
+.border-travela-navy {
+    border-color: #13357B;
+}
+
+.travela-hero {
+    background: linear-gradient(rgba(15, 23, 42, 0.55), rgba(19, 53, 123, 0.65)),
+        url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
+}
+
+.travela-booking-bg {
+    background: linear-gradient(rgba(19, 53, 123, 0.88), rgba(15, 23, 42, 0.9)),
+        url('https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat fixed;
+}
+
+.travela-newsletter-bg {
+    background: linear-gradient(rgba(19, 53, 123, 0.85), rgba(19, 53, 123, 0.85)),
+        url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
+}
+
+.section-title-line {
+    position: relative;
+    display: inline-block;
+    text-transform: uppercase;
+    color: #13357B;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    font-size: 0.8rem;
+}
+
+.section-title-line::before,
+.section-title-line::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 36px;
+    height: 2px;
+    background-color: #13357B;
+}
+
+.section-title-line::before {
+    right: 100%;
+    margin-right: 12px;
+}
+
+.section-title-line::after {
+    left: 100%;
+    margin-left: 12px;
+}
+
+.about-frame {
+    position: relative;
+    border-left: 24px solid #13357B;
+    border-right: 24px solid #13357B;
+    padding: 0;
+}
+
+.service-card {
+    transition: all 0.3s ease;
+    border: 1px solid #13357B20;
+}
+
+.service-card:hover {
+    background-color: #13357B;
+    color: #ffffff;
+    transform: translateY(-2px);
+}
+
+.service-card:hover p,
+.service-card:hover h4,
+.service-card:hover .service-icon {
+    color: #ffffff !important;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}

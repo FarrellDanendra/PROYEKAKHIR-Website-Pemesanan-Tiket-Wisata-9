@@ -1,0 +1,57 @@
+/* Rubick Admin & Pengelola Dashboard Theme */
+.rubick-wrapper {
+    background-color: #1C3FAA;
+    min-height: 100vh;
+}
+
+.rubick-sidebar {
+    width: 245px;
+    background-color: #1C3FAA;
+}
+
+.rubick-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-radius: 9999px;
+    color: #dbeafe;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.rubick-menu-item:hover:not(.rubick-menu-active) {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.rubick-menu-active {
+    background-color: #F1F5F8;
+    color: #1C3FAA !important;
+    font-weight: 700;
+    position: relative;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    margin-right: -16px;
+    padding-right: 28px;
+    box-shadow: -4px 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.rubick-content {
+    background-color: #F1F5F8;
+    border-radius: 30px;
+    min-height: calc(100vh - 2rem);
+}
+
+.rubick-card {
+    background-color: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 3px 20px rgba(0, 0, 0, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rubick-card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(28, 63, 170, 0.08);
+}

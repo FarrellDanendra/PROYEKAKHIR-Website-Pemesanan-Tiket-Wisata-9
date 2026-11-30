@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Notifikasi;
 use App\Models\Pemesanan;
+use App\Models\PromoTiket;
 use App\Models\Wisata;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -108,46 +110,6 @@ class PemesananController extends Controller
 
     public function processCheckout(Request $request): RedirectResponse
     {
-        $action = $request->input('action', 'bayar');
-
-        if ($action === 'kembali') {
-            $validated = $request->validate([
-                'wisata_id' => ['required', 'exists:wisatas,id'],
-                'tanggal_kunjungan' => ['required', 'date', 'after_or_equal:today'],
-                'jumlah_tiket' => ['required', 'integer', 'between:1,20'],
-                'nama_pemesan' => ['nullable', 'string', 'max:255'],
-                'email_pemesan' => ['nullable', 'email', 'max:255'],
-                'no_telepon' => ['nullable', 'regex:/^[0-9]{12,13}$/'],
-                'alamat' => ['nullable', 'string', 'max:500'],
-                'metode_pembayaran' => ['nullable', 'string', 'max:150'],
-            ], [
-                'no_telepon.regex' => 'Nomor telepon harus berupa angka antara 12 hingga 13 digit.',
-            ]);
-
-            $wisata = Wisata::findOrFail($validated['wisata_id']);
-            $user = $request->user();
-
-            $pemesanan = new Pemesanan([
-                'kode_tiket' => 'TKT-' . strtoupper(Str::random(8)),
-                'wisata_id' => $wisata->id,
-                'nama_pemesan' => $validated['nama_pemesan'] ?: $user->name,
-                'email_pemesan' => $validated['email_pemesan'] ?: $user->email,
-                'no_telepon' => $validated['no_telepon'] ?? null,
-                'alamat' => $validated['alamat'] ?? null,
-                'metode_pembayaran' => $validated['metode_pembayaran'] ?? null,
-                'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
-                'jumlah_tiket' => $validated['jumlah_tiket'],
-                'total_harga' => $wisata->harga_tiket * $validated['jumlah_tiket'],
-                'status' => 'pending',
-                'batas_bayar' => Carbon::now()->addMinutes(5),
-            ]);
-            $pemesanan->user_id = $user->id;
-            $pemesanan->save();
-
-            return redirect()->route('pemesanan.index', ['tab' => 'saya'])->with('info', 'Pembayaran berstatus pending. Selesaikan pembayaran dalam 5 menit.');
-        }
-
-        // Validasi tombol Bayar: Nomor telepon minimal 12 angka, maksimal 13 angka
         $validated = $request->validate([
             'wisata_id' => ['required', 'exists:wisatas,id'],
             'tanggal_kunjungan' => ['required', 'date', 'after_or_equal:today'],
@@ -156,17 +118,30 @@ class PemesananController extends Controller
             'email_pemesan' => ['required', 'email', 'max:255'],
             'no_telepon' => ['required', 'regex:/^[0-9]{12,13}$/'],
             'alamat' => ['required', 'string', 'max:500'],
-            'metode_pembayaran' => ['required', 'string', 'max:150'],
+            'kode_promo' => ['nullable', 'string', 'max:50'],
         ], [
             'no_telepon.required' => 'Nomor telepon wajib diisi.',
             'no_telepon.regex' => 'Nomor telepon wajib diisi minimal 12 angka dan maksimal 13 angka (hanya angka).',
-            'metode_pembayaran.required' => 'Silakan pilih salah satu metode pembayaran yang tersedia.',
         ]);
 
         $wisata = Wisata::findOrFail($validated['wisata_id']);
 
         if ($wisata->isTutupPadaTanggal($validated['tanggal_kunjungan'])) {
             return redirect()->route('wisata.show', $wisata)->with('error', 'Destinasi wisata tutup pada tanggal tersebut.');
+        }
+
+        $subtotal = $wisata->harga_tiket * $validated['jumlah_tiket'];
+        $diskon = 0;
+        $kodePromo = null;
+
+        if (! empty($validated['kode_promo'])) {
+            $kodeInput = strtoupper(trim($validated['kode_promo']));
+            $promo = PromoTiket::where('kode', $kodeInput)->first();
+            if (! $promo || ! $promo->isValidForWisata($wisata->id)) {
+                return back()->withErrors(['kode_promo' => 'Kode promo tidak valid, sudah digunakan, kadaluarsa, atau tidak berlaku untuk destinasi ini.'])->withInput();
+            }
+            $diskon = (int) round($subtotal * ($promo->diskon_persen / 100));
+            $kodePromo = $promo->kode;
         }
 
         $pemesanan = new Pemesanan([
@@ -176,18 +151,33 @@ class PemesananController extends Controller
             'email_pemesan' => $validated['email_pemesan'],
             'no_telepon' => $validated['no_telepon'],
             'alamat' => $validated['alamat'],
-            'metode_pembayaran' => $validated['metode_pembayaran'],
+            'metode_pembayaran' => null,
             'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
             'jumlah_tiket' => $validated['jumlah_tiket'],
-            'total_harga' => $wisata->harga_tiket * $validated['jumlah_tiket'],
-            'status' => 'paid',
-            'batas_bayar' => null,
-            'paid_at' => Carbon::now(),
+            'total_harga' => max(0, $subtotal - $diskon),
+            'kode_promo' => $kodePromo,
+            'diskon' => $diskon,
+            'status' => 'pending',
+            'batas_bayar' => Carbon::now()->addMinutes(5),
         ]);
         $pemesanan->user_id = $request->user()->id;
         $pemesanan->save();
 
-        return redirect()->route('pemesanan.index', ['tab' => 'saya'])->with('success', 'Pembayaran berhasil! Kode Tiket Anda: ' . $pemesanan->kode_tiket);
+        // Simpan pembaruan nomor telepon & alamat ke data pengguna
+        $request->user()->update([
+            'no_telepon' => $validated['no_telepon'],
+            'alamat' => $validated['alamat'],
+        ]);
+
+        Notifikasi::kirim(
+            $request->user()->id,
+            'Pembayaran Pending',
+            "Pesanan {$pemesanan->kode_tiket} untuk {$wisata->nama} berstatus pending. Pilih metode pembayaran sebelum batas waktu 5 menit habis.",
+            route('pemesanan.pay', $pemesanan),
+            'status_tiket'
+        );
+
+        return redirect()->route('pemesanan.pay', $pemesanan);
     }
 
     public function payPending(Request $request, Pemesanan $pemesanan): View|RedirectResponse
@@ -218,31 +208,38 @@ class PemesananController extends Controller
             return redirect()->route('pemesanan.index', ['tab' => 'saya'])->with('error', 'Batas waktu pembayaran 5 menit telah habis.');
         }
 
-        if ($request->input('action') === 'kembali') {
-            return redirect()->route('pemesanan.index', ['tab' => 'saya']);
+        if (in_array($request->input('action'), ['kembali', 'bayar_nanti'], true)) {
+            return redirect()->route('pemesanan.index', ['tab' => 'saya'])
+                ->with('info', 'Pembayaran disimpan sebagai pending. Selesaikan pembayaran sebelum batas waktu 5 menit habis.');
         }
 
         $validated = $request->validate([
-            'nama_pemesan' => ['required', 'string', 'max:255'],
-            'email_pemesan' => ['required', 'email', 'max:255'],
-            'no_telepon' => ['required', 'regex:/^[0-9]{12,13}$/'],
-            'alamat' => ['required', 'string', 'max:500'],
             'metode_pembayaran' => ['required', 'string', 'max:150'],
         ], [
-            'no_telepon.required' => 'Nomor telepon wajib diisi.',
-            'no_telepon.regex' => 'Nomor telepon wajib diisi minimal 12 angka dan maksimal 13 angka (hanya angka).',
+            'metode_pembayaran.required' => 'Silakan pilih salah satu metode pembayaran yang tersedia.',
         ]);
 
         $pemesanan->update([
-            'nama_pemesan' => $validated['nama_pemesan'],
-            'email_pemesan' => $validated['email_pemesan'],
-            'no_telepon' => $validated['no_telepon'],
-            'alamat' => $validated['alamat'],
             'metode_pembayaran' => $validated['metode_pembayaran'],
             'status' => 'paid',
             'batas_bayar' => null,
             'paid_at' => Carbon::now(),
         ]);
+
+        if ($pemesanan->kode_promo) {
+            $promo = PromoTiket::where('kode', $pemesanan->kode_promo)->first();
+            if ($promo && $promo->tipe_promo === 'sekali_pakai') {
+                $promo->update(['sudah_digunakan' => true]);
+            }
+        }
+
+        Notifikasi::kirim(
+            $pemesanan->user_id,
+            'Pembayaran Berhasil (Paid)',
+            "Pembayaran tiket {$pemesanan->kode_tiket} untuk " . ($pemesanan->wisata->nama ?? 'destinasi') . " berhasil dilunasi.",
+            route('pemesanan.show', $pemesanan),
+            'status_tiket'
+        );
 
         return redirect()->route('pemesanan.index', ['tab' => 'saya'])->with('success', 'Pembayaran tiket ' . $pemesanan->kode_tiket . ' berhasil!');
     }
@@ -316,6 +313,24 @@ class PemesananController extends Controller
             'refund_requested_at' => Carbon::now(),
         ]);
 
+        Notifikasi::kirim(
+            $pemesanan->user_id,
+            'Pengajuan Refund Dikirim',
+            "Pengajuan refund untuk tiket {$pemesanan->kode_tiket} sedang menunggu tinjauan Admin/Pengelola.",
+            route('pemesanan.show', $pemesanan),
+            'status_tiket'
+        );
+
+        if ($pemesanan->wisata && $pemesanan->wisata->user_id) {
+            Notifikasi::kirim(
+                $pemesanan->wisata->user_id,
+                'Pengajuan Refund Masuk',
+                "Terdapat pengajuan refund baru untuk tiket {$pemesanan->kode_tiket} ({$pemesanan->wisata->nama}).",
+                route('pemesanan.show', $pemesanan),
+                'refund_masuk'
+            );
+        }
+
         return redirect()->route('pemesanan.index')->with('success', 'Pengajuan refund untuk tiket ' . $pemesanan->kode_tiket . ' telah dikirim.');
     }
 
@@ -336,12 +351,26 @@ class PemesananController extends Controller
                 'status' => 'refund_berhasil',
                 'refund_processed_at' => Carbon::now(),
             ]);
+            Notifikasi::kirim(
+                $pemesanan->user_id,
+                'Refund Berhasil Disetujui',
+                "Pengajuan refund untuk tiket {$pemesanan->kode_tiket} telah disetujui. Dana akan dikembalikan ke rekening Anda.",
+                route('pemesanan.show', $pemesanan),
+                'status_tiket'
+            );
             $msg = 'Refund disetujui. Status pemesanan berubah menjadi Refund Berhasil.';
         } else {
             $pemesanan->update([
                 'status' => 'paid',
                 'refund_processed_at' => Carbon::now(),
             ]);
+            Notifikasi::kirim(
+                $pemesanan->user_id,
+                'Pengajuan Refund Ditolak',
+                "Pengajuan refund untuk tiket {$pemesanan->kode_tiket} ditolak. Status tiket Anda kembali menjadi Paid.",
+                route('pemesanan.show', $pemesanan),
+                'status_tiket'
+            );
             $msg = 'Refund ditolak. Status pemesanan dikembalikan menjadi Paid.';
         }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\KategoriWisata;
+use App\Models\Notifikasi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -39,7 +40,15 @@ class KategoriWisataController extends Controller
 
         $validated['slug'] = Str::slug($validated['nama']);
 
-        KategoriWisata::create($validated);
+        $kategori = KategoriWisata::create($validated);
+
+        Notifikasi::kirimKeNonPetugas(
+            'Kategori Wisata Baru',
+            "Kategori wisata baru \"{$kategori->nama}\" telah ditambahkan ke katalog destinasi.",
+            route('wisata.index') . '#destinasi',
+            'kategori_baru',
+            $request->user()->id
+        );
 
         return redirect()->route('kategori.index')->with('success', 'Kategori wisata berhasil ditambahkan!');
     }
