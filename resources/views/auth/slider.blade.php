@@ -28,7 +28,6 @@
                 @csrf
                 <input type="hidden" name="form_type" value="register">
                 <h1>Buat Akun Baru</h1>
-                <span>Daftar menggunakan email @gmail.com Anda</span>
                 <input type="text" name="name" placeholder="Nama Lengkap" value="{{ old('form_type') === 'register' ? old('name') : '' }}" required autofocus autocomplete="name" />
                 @if (old('form_type') === 'register' || ($activePanel ?? 'login') === 'register')
                     @error('name')
@@ -89,7 +88,6 @@
                 @csrf
                 <input type="hidden" name="form_type" value="login">
                 <h1>Masuk Akun</h1>
-                <span>Masuk ke akun mlaku.io Anda untuk memesan tiket</span>
 
                 @if (session('status'))
                     <div class="status-message">{{ session('status') }}</div>

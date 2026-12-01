@@ -49,7 +49,14 @@
 
         @if ($isAdminMode)
             <!-- RUBICK ADMIN, PENGELOLA & PETUGAS DASHBOARD LAYOUT -->
-            <div x-data="{ sidebarOpen: true, mobileSidebarOpen: false }"
+            <div x-data="{
+                    sidebarOpen: localStorage.getItem('mlaku_sidebar_open') !== 'false',
+                    mobileSidebarOpen: false,
+                    toggleSidebar() {
+                        this.sidebarOpen = !this.sidebarOpen;
+                        localStorage.setItem('mlaku_sidebar_open', this.sidebarOpen ? 'true' : 'false');
+                    }
+                 }"
                  class="rubick-wrapper p-3 md:p-5 flex flex-col md:flex-row gap-0">
                 <!-- Mobile Header -->
                 <div class="flex md:hidden items-center justify-between px-4 py-3 text-white mb-2">
@@ -59,23 +66,26 @@
                     <button type="button" @click="mobileSidebarOpen = !mobileSidebarOpen"
                             class="p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition"
                             aria-label="Toggle Menu Sidebar">
-                        <i class="fas" :class="mobileSidebarOpen ? 'fa-times' : 'fa-bars'"></i>
+                        <i class="fas transition-transform duration-300" :class="mobileSidebarOpen ? 'fa-times rotate-90' : 'fa-bars'"></i>
                     </button>
                 </div>
 
-                <!-- Sidebar Rubick -->
+                <!-- Sidebar Rubick (Collapsible Menyisakan Icon saat Ditutup) -->
                 <aside id="rubick-sidebar"
                        :class="[
-                           mobileSidebarOpen ? 'flex' : 'hidden',
-                           sidebarOpen ? 'md:flex' : 'md:hidden'
+                           mobileSidebarOpen ? 'flex' : 'hidden md:flex',
+                           sidebarOpen ? 'pr-4' : 'rubick-sidebar-collapsed px-2'
                        ]"
-                       class="rubick-sidebar text-white flex-col shrink-0 pr-4 pb-6 overflow-y-auto rubick-sidebar-scroll md:sticky md:top-5 md:max-h-[calc(100vh-2.5rem)]">
+                       class="rubick-sidebar text-white flex-col shrink-0 pb-6 overflow-y-auto rubick-sidebar-scroll md:sticky md:top-5 md:max-h-[calc(100vh-2.5rem)]">
                     <!-- Brand Header (Tanpa Icon) -->
-                    <div class="h-16 px-4 flex items-center justify-between border-b border-white/10 mb-5 shrink-0">
+                    <div class="h-16 flex items-center border-b border-white/10 mb-5 shrink-0"
+                         :class="sidebarOpen ? 'px-4 justify-between' : 'justify-center px-1'">
                         <a href="{{ route('dashboard') }}" class="font-brand text-xl font-extrabold tracking-wide text-white">
-                            mlaku.io
+                            <span x-show="sidebarOpen">mlaku.io</span>
+                            <span x-show="!sidebarOpen" style="display: none;" title="mlaku.io">M</span>
                         </a>
-                        <span class="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-blue-100">
+                        <span x-show="sidebarOpen"
+                              class="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-blue-100">
                             {{ $user->getRoleNames()->first() ?? 'Staff' }}
                         </span>
                     </div>
@@ -83,59 +93,71 @@
                     <!-- Menu Navigasi Sidebar -->
                     <nav class="space-y-1.5">
                         @role('admin')
-                            <a href="{{ route('admin.dashboard') }}" class="rubick-menu-item {{ request()->routeIs('admin.dashboard') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-home w-5 text-center"></i>
-                                <span>Dashboard</span>
+                            <a href="{{ route('admin.dashboard') }}" title="Dashboard"
+                               class="rubick-menu-item {{ request()->routeIs('admin.dashboard') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-home w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Dashboard</span>
                             </a>
-                            <a href="{{ route('admin.users.index') }}" class="rubick-menu-item {{ request()->routeIs('admin.users.*') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-users w-5 text-center"></i>
-                                <span>Kelola Pengguna</span>
+                            <a href="{{ route('admin.users.index') }}" title="Kelola Pengguna"
+                               class="rubick-menu-item {{ request()->routeIs('admin.users.*') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-users w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Kelola Pengguna</span>
                             </a>
-                            <a href="{{ route('kategori.index') }}" class="rubick-menu-item {{ request()->routeIs('kategori.*') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-tags w-5 text-center"></i>
-                                <span>Kategori</span>
+                            <a href="{{ route('kategori.index') }}" title="Kategori"
+                               class="rubick-menu-item {{ request()->routeIs('kategori.*') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-tags w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Kategori</span>
                             </a>
-                            <a href="{{ route('laporan.index') }}" class="rubick-menu-item {{ request()->routeIs('laporan.*') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-chart-bar w-5 text-center"></i>
-                                <span>Laporan Rekap</span>
+                            <a href="{{ route('laporan.index') }}" title="Laporan Rekap"
+                               class="rubick-menu-item {{ request()->routeIs('laporan.*') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-chart-bar w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Laporan Rekap</span>
                             </a>
-                            <a href="{{ route('admin.promo.index') }}" class="rubick-menu-item {{ request()->routeIs('admin.promo.*') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-percent w-5 text-center"></i>
-                                <span>Promo Tiket</span>
+                            <a href="{{ route('admin.promo.index') }}" title="Promo Tiket"
+                               class="rubick-menu-item {{ request()->routeIs('admin.promo.*') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-percent w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Promo Tiket</span>
                             </a>
                         @endrole
 
                         @role('pengelola')
-                            <a href="{{ route('pengelola.dashboard') }}" class="rubick-menu-item {{ request()->routeIs('pengelola.dashboard') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-home w-5 text-center"></i>
-                                <span>Dashboard</span>
+                            <a href="{{ route('pengelola.dashboard') }}" title="Dashboard"
+                               class="rubick-menu-item {{ request()->routeIs('pengelola.dashboard') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-home w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Dashboard</span>
                             </a>
-                            <a href="{{ route('wisata.manage') }}" class="rubick-menu-item {{ request()->routeIs('wisata.manage', 'wisata.create', 'wisata.edit') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-map-marked-alt w-5 text-center"></i>
-                                <span>Kelola Wisata</span>
+                            <a href="{{ route('wisata.manage') }}" title="Kelola Wisata"
+                               class="rubick-menu-item {{ request()->routeIs('wisata.manage', 'wisata.create', 'wisata.edit') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-map-marked-alt w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Kelola Wisata</span>
                             </a>
-                            <a href="{{ route('pemesanan.index') }}" class="rubick-menu-item {{ request()->routeIs('pemesanan.*') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-ticket-alt w-5 text-center"></i>
-                                <span>Data Pemesanan</span>
+                            <a href="{{ route('pemesanan.index') }}" title="Data Pemesanan"
+                               class="rubick-menu-item {{ request()->routeIs('pemesanan.*') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-ticket-alt w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Data Pemesanan</span>
                             </a>
-                            <a href="{{ route('pengelola.penarikan.index') }}" class="rubick-menu-item {{ request()->routeIs('pengelola.penarikan.*') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-money-bill-wave w-5 text-center"></i>
-                                <span>Penarikan Dana</span>
+                            <a href="{{ route('pengelola.penarikan.index') }}" title="Penarikan Dana"
+                               class="rubick-menu-item {{ request()->routeIs('pengelola.penarikan.*') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-money-bill-wave w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Penarikan Dana</span>
                             </a>
-                            <a href="{{ route('laporan.index') }}" class="rubick-menu-item {{ request()->routeIs('laporan.*') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-chart-bar w-5 text-center"></i>
-                                <span>Laporan Rekap</span>
+                            <a href="{{ route('laporan.index') }}" title="Laporan Rekap"
+                               class="rubick-menu-item {{ request()->routeIs('laporan.*') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-chart-bar w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Laporan Rekap</span>
                             </a>
                         @endrole
 
                         @role('petugas')
-                            <a href="{{ route('petugas.dashboard') }}" class="rubick-menu-item {{ request()->routeIs('petugas.dashboard') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-history w-5 text-center"></i>
-                                <span>Riwayat Verifikasi</span>
+                            <a href="{{ route('petugas.dashboard') }}" title="Riwayat Verifikasi"
+                               class="rubick-menu-item {{ request()->routeIs('petugas.dashboard') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-history w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Riwayat Verifikasi</span>
                             </a>
-                            <a href="{{ route('petugas.checkin') }}" class="rubick-menu-item {{ request()->routeIs('petugas.checkin') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-qrcode w-5 text-center"></i>
-                                <span>Check In Tiket</span>
+                            <a href="{{ route('petugas.checkin') }}" title="Check In Tiket"
+                               class="rubick-menu-item {{ request()->routeIs('petugas.checkin') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-qrcode w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Check In Tiket</span>
                             </a>
                         @endrole
                     </nav>
@@ -147,10 +169,11 @@
                     <header class="pb-5 mb-6 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex items-center gap-3 text-sm text-slate-500">
                             <button type="button"
-                                    @click="sidebarOpen = !sidebarOpen"
+                                    @click="toggleSidebar()"
                                     class="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#1C3FAA] hover:border-[#1C3FAA]/40 shadow-sm transition"
                                     title="Buka / Tutup Sidebar">
-                                <i class="fas" :class="sidebarOpen ? 'fa-bars-staggered' : 'fa-bars'"></i>
+                                <i class="fas fa-angles-left transition-transform duration-300 ease-in-out"
+                                   :class="sidebarOpen ? 'rotate-0' : 'rotate-180'"></i>
                             </button>
 
                             <div class="flex items-center gap-2">
@@ -219,75 +242,102 @@
                 </div>
             </div>
         @else
-            <!-- MLAKU.IO PUBLIC TOURISM LAYOUT (UNTUK WISATAWAN & UMUM) -->
+            <!-- MLAKU.IO PUBLIC TOURISM LAYOUT (TANPA TOPBAR; JUDUL RATA KIRI, SEMUA MENU RATA KANAN) -->
             <div class="flex flex-col min-h-screen">
-                <!-- Topbar (Tanpa Icon Sosmed) -->
-                <div class="bg-travela-navy text-white text-xs py-2.5 px-4 sm:px-8 border-b border-white/10 hidden sm:block">
-                    <div class="max-w-7xl mx-auto flex items-center justify-between">
-                        <span class="text-blue-200 font-medium">
-                            Platform Pemesanan Tiket Destinasi Wisata Resmi di Indonesia
-                        </span>
-                        <div class="flex items-center space-x-5 font-medium">
-                            @auth
-                                <span class="text-blue-200"><i class="fas fa-user-circle mr-1"></i> {{ auth()->user()->name }}</span>
-                                <a href="{{ route('dashboard') }}" class="hover:text-blue-200 transition"><i class="fas fa-home mr-1"></i> Dashboard Saya</a>
-                                <a href="{{ route('profile.edit') }}" class="hover:text-blue-200 transition">Profil</a>
-                                <form method="POST" action="{{ route('logout') }}" class="inline">
-                                    @csrf
-                                    <button type="submit" class="hover:text-rose-300 transition">Keluar</button>
-                                </form>
-                            @else
-                                <a href="{{ route('register') }}" class="hover:text-blue-200 transition"><i class="fas fa-user mr-1"></i> Daftar</a>
-                                <a href="{{ route('login') }}" class="hover:text-blue-200 transition"><i class="fas fa-sign-in-alt mr-1"></i> Masuk</a>
-                            @endauth
-                        </div>
-                    </div>
-                </div>
-
                 <!-- Main Navbar mlaku.io -->
                 <nav x-data="{ mobileOpen: false }" class="bg-white shadow-sm sticky top-0 z-40 border-b border-gray-100">
                     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div class="flex justify-between h-20 items-center">
-                            <div class="flex items-center">
-                                <a href="{{ route('wisata.index') }}" class="font-brand text-3xl font-extrabold text-travela-navy tracking-tight">
+                        <div class="flex justify-between h-20 items-center gap-4">
+                            <!-- Judul Website Rata Kiri (Tanpa Icon) -->
+                            <div class="flex items-center shrink-0">
+                                <a href="{{ route('wisata.index') }}" class="font-brand text-3xl font-extrabold text-[#13357B] tracking-tight">
                                     mlaku.io
                                 </a>
                             </div>
 
-                            <div id="travela-nav-links" class="hidden md:flex items-center space-x-2 text-sm font-semibold text-gray-700 font-brand">
-                                <a href="{{ route('wisata.index') }}#home" data-nav-section="home"
-                                   class="travela-nav-link px-3.5 py-2 rounded-md transition {{ request()->routeIs('wisata.index') ? 'bg-travela-navy text-white' : 'hover:text-travela-navy' }}">
-                                    Home
-                                </a>
-                                <a href="{{ route('wisata.index') }}#destinasi" data-nav-section="destinasi"
-                                   class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-travela-navy">
-                                    Destinasi
-                                </a>
-                                <a href="{{ route('wisata.index') }}#about" data-nav-section="about"
-                                   class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-travela-navy">
-                                    Tentang Kami
-                                </a>
-                                <a href="{{ route('wisata.index') }}#services" data-nav-section="services"
-                                   class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-travela-navy">
-                                    Layanan
-                                </a>
-                            </div>
+                            <!-- Menu-Menu Rata Kanan -->
+                            <div class="flex items-center gap-2 sm:gap-3">
+                                <div id="travela-nav-links" class="hidden md:flex items-center space-x-1 text-sm font-semibold text-gray-700 font-brand">
+                                    <a href="{{ route('wisata.index') }}#home" data-nav-section="home"
+                                       class="travela-nav-link px-3.5 py-2 rounded-md transition {{ request()->routeIs('wisata.index') ? 'bg-[#13357B] text-white' : 'hover:text-[#13357B]' }}">
+                                        Home
+                                    </a>
+                                    <a href="{{ route('wisata.index') }}#destinasi" data-nav-section="destinasi"
+                                       class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-[#13357B]">
+                                        Destinasi
+                                    </a>
+                                    <a href="{{ route('wisata.index') }}#about" data-nav-section="about"
+                                       class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-[#13357B]">
+                                        Tentang Kami
+                                    </a>
+                                    <a href="{{ route('wisata.index') }}#services" data-nav-section="services"
+                                       class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-[#13357B]">
+                                        Layanan
+                                    </a>
+                                    <a href="{{ route('wisata.index') }}#newsletter" data-nav-section="newsletter"
+                                       class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-[#13357B]">
+                                        Langganan
+                                    </a>
+                                </div>
 
-                            <div class="flex items-center space-x-2 sm:space-x-3">
                                 @auth
                                     <x-notifikasi-bell />
-                                    <a href="{{ route('dashboard') }}" class="hidden sm:inline-block px-6 py-2.5 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md transition font-brand uppercase tracking-wider">
-                                        Dashboard
-                                    </a>
+
+                                    <!-- Dropdown Nama Username (Dashboard, Profil, Logout) -->
+                                    <div class="relative hidden sm:block" x-data="{ userMenuOpen: false }" @click.outside="userMenuOpen = false">
+                                        <button type="button"
+                                                @click="userMenuOpen = !userMenuOpen"
+                                                class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 hover:bg-blue-50 text-[#13357B] border border-slate-200 text-xs font-bold font-brand transition">
+                                            <i class="fas fa-user-circle text-sm"></i>
+                                            <span class="max-w-[140px] truncate">{{ auth()->user()->name }}</span>
+                                            <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" :class="userMenuOpen ? 'rotate-180' : ''"></i>
+                                        </button>
+
+                                        <div x-show="userMenuOpen" x-transition
+                                             style="display: none;"
+                                             class="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+                                            <div class="px-4 py-3 bg-slate-50 border-b border-slate-100">
+                                                <p class="text-xs font-bold text-slate-800 truncate">{{ auth()->user()->name }}</p>
+                                                <p class="text-[11px] text-slate-500 truncate">{{ auth()->user()->email }}</p>
+                                            </div>
+                                            <div class="p-1.5 space-y-1">
+                                                <a href="{{ route('dashboard') }}"
+                                                   class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#13357B] transition">
+                                                    <i class="fas fa-home w-4 text-center"></i>
+                                                    <span>Dashboard</span>
+                                                </a>
+                                                <a href="{{ route('profile.edit') }}"
+                                                   class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#13357B] transition">
+                                                    <i class="fas fa-user-cog w-4 text-center"></i>
+                                                    <span>Profil</span>
+                                                </a>
+                                                <form method="POST" action="{{ route('logout') }}">
+                                                    @csrf
+                                                    <button type="submit"
+                                                            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition text-left">
+                                                        <i class="fas fa-sign-out-alt w-4 text-center"></i>
+                                                        <span>Logout</span>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
                                 @else
-                                    <a href="{{ route('login') }}" class="hidden sm:inline-block px-6 py-2.5 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md transition font-brand uppercase tracking-wider">
-                                        Pesan Tiket
-                                    </a>
+                                    <div class="hidden sm:flex items-center gap-2">
+                                        <a href="{{ route('login') }}"
+                                           class="px-5 py-2 rounded-full border border-[#13357B]/30 text-[#13357B] hover:bg-blue-50 text-xs font-bold transition font-brand uppercase tracking-wider">
+                                            Login
+                                        </a>
+                                        <a href="{{ route('register') }}"
+                                           class="px-5 py-2 rounded-full bg-[#13357B] hover:bg-blue-900 text-white text-xs font-bold shadow-md transition font-brand uppercase tracking-wider">
+                                            Register
+                                        </a>
+                                    </div>
                                 @endauth
 
                                 <!-- Mobile Hamburger Button -->
                                 <button type="button" @click="mobileOpen = !mobileOpen"
-                                        class="md:hidden w-10 h-10 rounded-xl bg-slate-100 text-travela-navy flex items-center justify-center hover:bg-blue-50 transition">
+                                        class="md:hidden w-10 h-10 rounded-xl bg-slate-100 text-[#13357B] flex items-center justify-center hover:bg-blue-50 transition">
                                     <i class="fas" :class="mobileOpen ? 'fa-times' : 'fa-bars'"></i>
                                 </button>
                             </div>
@@ -295,21 +345,27 @@
 
                         <!-- Mobile Dropdown Menu -->
                         <div x-show="mobileOpen" x-transition style="display: none;" class="md:hidden pb-4 pt-2 border-t border-gray-100 space-y-1 text-sm font-semibold font-brand">
-                            <a href="{{ route('wisata.index') }}#home" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-travela-navy">Home</a>
-                            <a href="{{ route('wisata.index') }}#destinasi" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-travela-navy">Destinasi</a>
-                            <a href="{{ route('wisata.index') }}#about" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-travela-navy">Tentang Kami</a>
-                            <a href="{{ route('wisata.index') }}#services" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-travela-navy">Layanan</a>
+                            <a href="{{ route('wisata.index') }}#home" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Home</a>
+                            <a href="{{ route('wisata.index') }}#destinasi" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Destinasi</a>
+                            <a href="{{ route('wisata.index') }}#about" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Tentang Kami</a>
+                            <a href="{{ route('wisata.index') }}#services" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Layanan</a>
+                            <a href="{{ route('wisata.index') }}#newsletter" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Langganan</a>
                             @auth
-                                <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-lg text-travela-navy font-bold hover:bg-blue-50">Dashboard</a>
-                                <a href="{{ route('profile.edit') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">Profil Saya</a>
-                                <form method="POST" action="{{ route('logout') }}" class="pt-1">
-                                    @csrf
-                                    <button type="submit" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">Keluar</button>
-                                </form>
+                                <div class="pt-2 mt-2 border-t border-gray-100">
+                                    <div class="px-3 py-1.5 text-xs font-bold text-[#13357B]">
+                                        <i class="fas fa-user-circle mr-1.5"></i> {{ auth()->user()->name }}
+                                    </div>
+                                    <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">Dashboard</a>
+                                    <a href="{{ route('profile.edit') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">Profil</a>
+                                    <form method="POST" action="{{ route('logout') }}" class="pt-1">
+                                        @csrf
+                                        <button type="submit" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">Logout</button>
+                                    </form>
+                                </div>
                             @else
                                 <div class="flex gap-2 pt-2">
-                                    <a href="{{ route('login') }}" class="flex-1 text-center py-2.5 bg-travela-navy text-white text-xs font-bold rounded-full">Masuk</a>
-                                    <a href="{{ route('register') }}" class="flex-1 text-center py-2.5 bg-slate-100 text-travela-navy text-xs font-bold rounded-full">Daftar</a>
+                                    <a href="{{ route('login') }}" class="flex-1 text-center py-2.5 border border-[#13357B] text-[#13357B] text-xs font-bold rounded-full">Login</a>
+                                    <a href="{{ route('register') }}" class="flex-1 text-center py-2.5 bg-[#13357B] text-white text-xs font-bold rounded-full">Register</a>
                                 </div>
                             @endauth
                         </div>
@@ -346,10 +402,10 @@
                                     <li><a href="{{ route('dashboard') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Dashboard &amp; Tiket Saya</a></li>
                                     <li><a href="{{ route('profile.edit') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Pengaturan Profil</a></li>
                                 @else
-                                    <li><a href="{{ route('login') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Masuk Akun</a></li>
-                                    <li><a href="{{ route('register') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Daftar Akun Baru</a></li>
+                                    <li><a href="{{ route('login') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Login Akun</a></li>
+                                    <li><a href="{{ route('register') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Register Akun</a></li>
                                 @endauth
-                                <li><a href="{{ route('wisata.index') }}#newsletter" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Promo &amp; Penawaran</a></li>
+                                <li><a href="{{ route('wisata.index') }}#newsletter" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Langganan Promo</a></li>
                             </ul>
                         </div>
                         <div>
@@ -418,7 +474,7 @@
                 </div>
             @endif
 
-            <!-- Widget Pending (Dengan Tombol X untuk Menutup/Menghapus Widget) -->
+            <!-- Widget Pending (Dengan Tombol X untuk Menutup Widget) -->
             @if ($pendingCount > 0)
                 <div x-data="{ show: !sessionStorage.getItem('dismissed_pending_widget_{{ $pendingCount }}') }"
                      x-show="show"
@@ -426,7 +482,7 @@
                      class="pointer-events-auto w-64 bg-white border border-blue-200 rounded-2xl shadow-2xl p-4 flex flex-col gap-2 relative">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold text-travela-navy uppercase font-brand tracking-wider">
+                            <span class="text-xs font-bold text-[#13357B] uppercase font-brand tracking-wider">
                                 Pembayaran Pending
                             </span>
                             <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-blue-600 rounded-full animate-pulse">
@@ -444,7 +500,7 @@
                         Terdapat {{ $pendingCount }} tiket menunggu pembayaran sebelum waktu habis.
                     </p>
                     <a href="{{ route('wisatawan.dashboard') }}"
-                       class="w-full text-center py-2 px-3 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow transition uppercase font-brand">
+                       class="w-full text-center py-2 px-3 bg-[#13357B] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow transition uppercase font-brand">
                         Bayar Sekarang
                     </a>
                 </div>

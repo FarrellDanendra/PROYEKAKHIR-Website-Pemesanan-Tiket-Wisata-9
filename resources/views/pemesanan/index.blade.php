@@ -8,7 +8,7 @@
             <h2 class="font-brand font-bold text-xl text-slate-800">
                 Daftar Pemesanan Wisata Anda
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">Pantau transaksi pemesanan tiket dan proses pengajuan refund dari wisatawan.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Verifikasi bukti pembayaran yang diunggah wisatawan dan pantau riwayat transaksi tiket destinasi Anda.</p>
         </div>
 
         <!-- Form Filter Pencarian -->
@@ -80,6 +80,7 @@
                                     @php
                                         $badgeMap = [
                                             'pending' => ['bg-amber-100 text-amber-800', 'Pending'],
+                                            'proses' => ['bg-sky-100 text-sky-800', 'Proses'],
                                             'paid' => ['bg-emerald-100 text-emerald-800', 'Paid'],
                                             'refund' => ['bg-purple-100 text-purple-800', 'Pengajuan Refund'],
                                             'refund_berhasil' => ['bg-blue-100 text-blue-800', 'Refund Berhasil'],
@@ -92,11 +93,35 @@
                                         {{ $badgeLabel }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 text-xs text-right space-x-2 whitespace-nowrap">
-                                    <a href="{{ route('pemesanan.show', $p) }}" class="text-[#1C3FAA] hover:underline font-bold">Detail</a>
+                                <td class="px-6 py-4 text-xs text-right space-x-1.5 whitespace-nowrap">
+                                    <a href="{{ route('pemesanan.show', $p) }}"
+                                       class="inline-block px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[#1C3FAA] font-bold transition">
+                                        Detail
+                                    </a>
 
-                                    @if (in_array($p->status, ['paid', 'sudah_digunakan'], true))
-                                        <a href="{{ route('pemesanan.invoice', $p) }}" class="inline-block px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-semibold">
+                                    @if ($p->status === 'proses')
+                                        <form action="{{ route('pemesanan.payment.decision', $p) }}" method="POST" class="inline">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="decision" value="setujui">
+                                            <button type="submit"
+                                                    class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-bold transition">
+                                                Setuju
+                                            </button>
+                                        </form>
+
+                                        <form action="{{ route('pemesanan.payment.decision', $p) }}" method="POST" class="inline">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="decision" value="tolak">
+                                            <button type="submit"
+                                                    class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full font-bold transition">
+                                                Tolak
+                                            </button>
+                                        </form>
+                                    @elseif (in_array($p->status, ['paid', 'sudah_digunakan'], true))
+                                        <a href="{{ route('pemesanan.invoice', $p) }}"
+                                           class="inline-block px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-bold transition">
                                             Invoice
                                         </a>
                                     @endif

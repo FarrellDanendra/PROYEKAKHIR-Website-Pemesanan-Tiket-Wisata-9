@@ -1,6 +1,10 @@
-/* Travela Public Tourism Theme */
+/* mlaku.io Public Tourism Theme */
 .bg-travela-navy {
     background-color: #13357B;
+}
+
+.hover\:bg-travela-navy:hover {
+    background-color: #13357B !important;
 }
 
 .text-travela-navy {
@@ -75,9 +79,16 @@
 }
 
 .service-card:hover p,
-.service-card:hover h4,
-.service-card:hover .service-icon {
+.service-card:hover h4 {
     color: #ffffff !important;
+}
+
+.service-card:hover .service-icon-box {
+    background-color: #ffffff !important;
+}
+
+.service-card:hover .service-icon {
+    color: #13357B !important;
 }
 
 .no-scrollbar::-webkit-scrollbar {

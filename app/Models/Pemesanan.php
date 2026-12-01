@@ -16,6 +16,7 @@ class Pemesanan extends Model
 
     protected $fillable = [
         'kode_tiket',
+        'checkout_token',
         'wisata_id',
         'user_id',
         'nama_pemesan',
@@ -23,6 +24,7 @@ class Pemesanan extends Model
         'no_telepon',
         'alamat',
         'metode_pembayaran',
+        'bukti_pembayaran',
         'tanggal_kunjungan',
         'jumlah_tiket',
         'total_harga',
