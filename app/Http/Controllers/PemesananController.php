@@ -6,12 +6,17 @@ use App\Models\Notifikasi;
 use App\Models\Pemesanan;
 use App\Models\PromoTiket;
 use App\Models\Wisata;
+use App\Rules\GmailEmail;
+use App\Rules\ValidPersonName;
+use App\Rules\ValidPhoneNumber;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PemesananController extends Controller
@@ -20,11 +25,7 @@ class PemesananController extends Controller
     {
         $user = $request->user();
 
-        if ($user->hasRole('admin')) {
-            return;
-        }
-
-        if ($pemesanan->user_id === $user->id) {
+        if ($user->hasRole('wisatawan') && $pemesanan->user_id === $user->id) {
             return;
         }
 
@@ -32,32 +33,54 @@ class PemesananController extends Controller
             return;
         }
 
-        abort(403, 'Anda tidak memiliki akses ke data pemesanan ini.');
+        abort(403, 'Role atau akun Anda tidak memiliki akses untuk mengelola data pemesanan ini.');
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasRole('wisatawan')) {
+            return redirect()->route('wisatawan.dashboard', $request->query());
+        }
+
+        if (! $user->hasRole('pengelola')) {
+            abort(403, 'Role Anda tidak sesuai untuk mengelola data pemesanan.');
+        }
+
+        Pemesanan::syncExpiredStatuses();
+
+        $query = Pemesanan::with(['wisata', 'user'])
+            ->whereHas('wisata', fn ($q) => $q->where('user_id', $user->id))
+            ->latest();
+
+        $this->applyFilters($request, $query);
+
+        $pemesanans = $query->paginate(10)->withQueryString();
+        $destinasis = Wisata::where('user_id', $user->id)->orderBy('nama')->get();
+
+        return view('pemesanan.index', compact('pemesanans', 'destinasis'));
+    }
+
+    public function wisatawanDashboard(Request $request): View
     {
         Pemesanan::syncExpiredStatuses();
 
         $user = $request->user();
-        $query = Pemesanan::with(['wisata', 'user'])->latest();
+        $query = Pemesanan::with(['wisata', 'user'])
+            ->where('user_id', $user->id)
+            ->latest();
 
-        $tab = $request->query('tab', 'kelola');
+        $this->applyFilters($request, $query);
 
-        if ($user->hasRole('wisatawan')) {
-            $query->where('user_id', $user->id);
-        } elseif ($user->hasRole('pengelola')) {
-            if ($tab === 'saya') {
-                $query->where('user_id', $user->id);
-            } else {
-                $query->whereHas('wisata', fn ($q) => $q->where('user_id', $user->id));
-            }
-        } elseif ($user->hasRole('admin')) {
-            if ($tab === 'saya') {
-                $query->where('user_id', $user->id);
-            }
-        }
+        $pemesanans = $query->paginate(10)->withQueryString();
+        $destinasis = Wisata::orderBy('nama')->get();
 
+        return view('wisatawan.dashboard', compact('pemesanans', 'destinasis'));
+    }
+
+    private function applyFilters(Request $request, $query): void
+    {
         if ($request->filled('tanggal')) {
             $query->whereDate('tanggal_kunjungan', $request->input('tanggal'));
         }
@@ -76,14 +99,6 @@ class PemesananController extends Controller
         if ($request->filled('wisata_id')) {
             $query->where('wisata_id', $request->input('wisata_id'));
         }
-
-        $pemesanans = $query->paginate(10)->withQueryString();
-
-        $destinasis = ($user->hasRole('pengelola') && $tab !== 'saya')
-            ? Wisata::where('user_id', $user->id)->orderBy('nama')->get()
-            : Wisata::orderBy('nama')->get();
-
-        return view('pemesanan.index', compact('pemesanans', 'destinasis', 'tab'));
     }
 
     public function checkout(Request $request): View|RedirectResponse
@@ -114,14 +129,16 @@ class PemesananController extends Controller
             'wisata_id' => ['required', 'exists:wisatas,id'],
             'tanggal_kunjungan' => ['required', 'date', 'after_or_equal:today'],
             'jumlah_tiket' => ['required', 'integer', 'between:1,20'],
-            'nama_pemesan' => ['required', 'string', 'max:255'],
-            'email_pemesan' => ['required', 'email', 'max:255'],
-            'no_telepon' => ['required', 'regex:/^[0-9]{12,13}$/'],
+            'nama_pemesan' => ['required', 'string', 'max:255', new ValidPersonName()],
+            'email_pemesan' => ['required', 'string', 'lowercase', 'email', 'max:255', new GmailEmail()],
+            'no_telepon' => ['required', new ValidPhoneNumber()],
             'alamat' => ['required', 'string', 'max:500'],
             'kode_promo' => ['nullable', 'string', 'max:50'],
         ], [
+            'nama_pemesan.required' => 'Nama pemesan wajib diisi.',
+            'email_pemesan.required' => 'Email pemesan wajib diisi.',
+            'email_pemesan.email' => 'Format email tidak valid.',
             'no_telepon.required' => 'Nomor telepon wajib diisi.',
-            'no_telepon.regex' => 'Nomor telepon wajib diisi minimal 12 angka dan maksimal 13 angka (hanya angka).',
         ]);
 
         $wisata = Wisata::findOrFail($validated['wisata_id']);
@@ -147,10 +164,10 @@ class PemesananController extends Controller
         $pemesanan = new Pemesanan([
             'kode_tiket' => 'TKT-' . strtoupper(Str::random(8)),
             'wisata_id' => $wisata->id,
-            'nama_pemesan' => $validated['nama_pemesan'],
-            'email_pemesan' => $validated['email_pemesan'],
-            'no_telepon' => $validated['no_telepon'],
-            'alamat' => $validated['alamat'],
+            'nama_pemesan' => trim($validated['nama_pemesan']),
+            'email_pemesan' => strtolower(trim($validated['email_pemesan'])),
+            'no_telepon' => trim($validated['no_telepon']),
+            'alamat' => trim($validated['alamat']),
             'metode_pembayaran' => null,
             'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
             'jumlah_tiket' => $validated['jumlah_tiket'],
@@ -165,8 +182,8 @@ class PemesananController extends Controller
 
         // Simpan pembaruan nomor telepon & alamat ke data pengguna
         $request->user()->update([
-            'no_telepon' => $validated['no_telepon'],
-            'alamat' => $validated['alamat'],
+            'no_telepon' => trim($validated['no_telepon']),
+            'alamat' => trim($validated['alamat']),
         ]);
 
         Notifikasi::kirim(
@@ -184,10 +201,13 @@ class PemesananController extends Controller
     {
         Pemesanan::syncExpiredStatuses();
         $pemesanan->refresh();
-        $this->authorizeAccess($request, $pemesanan);
+
+        if ($pemesanan->user_id !== $request->user()->id) {
+            abort(403, 'Anda tidak memiliki akses ke pembayaran tiket ini.');
+        }
 
         if (! $pemesanan->isPendingActive()) {
-            return redirect()->route('pemesanan.index', ['tab' => 'saya'])->with('error', 'Pemesanan tidak dapat dibayar atau batas waktu 5 menit telah habis.');
+            return redirect()->route('wisatawan.dashboard')->with('error', 'Pemesanan tidak dapat dibayar atau batas waktu 5 menit telah habis.');
         }
 
         $wisata = $pemesanan->wisata;
@@ -202,36 +222,61 @@ class PemesananController extends Controller
     {
         Pemesanan::syncExpiredStatuses();
         $pemesanan->refresh();
-        $this->authorizeAccess($request, $pemesanan);
+
+        if ($pemesanan->user_id !== $request->user()->id) {
+            abort(403, 'Anda tidak memiliki akses ke pembayaran tiket ini.');
+        }
 
         if (! $pemesanan->isPendingActive()) {
-            return redirect()->route('pemesanan.index', ['tab' => 'saya'])->with('error', 'Batas waktu pembayaran 5 menit telah habis.');
+            return redirect()->route('wisatawan.dashboard')->with('error', 'Batas waktu pembayaran 5 menit telah habis atau pesanan sudah dibayar.');
         }
 
         if (in_array($request->input('action'), ['kembali', 'bayar_nanti'], true)) {
-            return redirect()->route('pemesanan.index', ['tab' => 'saya'])
+            return redirect()->route('wisatawan.dashboard')
                 ->with('info', 'Pembayaran disimpan sebagai pending. Selesaikan pembayaran sebelum batas waktu 5 menit habis.');
         }
 
+        $wisata = $pemesanan->wisata;
+        $allowedMethods = collect($wisata ? $wisata->daftarMetodePembayaran() : Wisata::defaultMetodePembayaran())
+            ->map(fn ($m) => trim($m['nama']) . ' (' . trim($m['nomor']) . ')')
+            ->all();
+
         $validated = $request->validate([
-            'metode_pembayaran' => ['required', 'string', 'max:150'],
+            'metode_pembayaran' => ['required', 'string', 'max:255', Rule::in($allowedMethods)],
         ], [
             'metode_pembayaran.required' => 'Silakan pilih salah satu metode pembayaran yang tersedia.',
+            'metode_pembayaran.in' => 'Metode pembayaran yang dipilih tidak valid untuk destinasi ini.',
         ]);
 
-        $pemesanan->update([
-            'metode_pembayaran' => $validated['metode_pembayaran'],
-            'status' => 'paid',
-            'batas_bayar' => null,
-            'paid_at' => Carbon::now(),
-        ]);
+        $berhasil = DB::transaction(function () use ($pemesanan, $validated) {
+            $lockedPemesanan = Pemesanan::where('id', $pemesanan->id)->lockForUpdate()->firstOrFail();
 
-        if ($pemesanan->kode_promo) {
-            $promo = PromoTiket::where('kode', $pemesanan->kode_promo)->first();
-            if ($promo && $promo->tipe_promo === 'sekali_pakai') {
-                $promo->update(['sudah_digunakan' => true]);
+            if (! $lockedPemesanan->isPendingActive()) {
+                return false;
             }
+
+            $lockedPemesanan->update([
+                'metode_pembayaran' => $validated['metode_pembayaran'],
+                'status' => 'paid',
+                'batas_bayar' => null,
+                'paid_at' => Carbon::now(),
+            ]);
+
+            if ($lockedPemesanan->kode_promo) {
+                $promo = PromoTiket::where('kode', $lockedPemesanan->kode_promo)->lockForUpdate()->first();
+                if ($promo && $promo->tipe_promo === 'sekali_pakai') {
+                    $promo->update(['sudah_digunakan' => true]);
+                }
+            }
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return redirect()->route('wisatawan.dashboard')->with('error', 'Pembayaran tidak dapat diproses karena status pesanan telah berubah.');
         }
+
+        $pemesanan->refresh();
 
         Notifikasi::kirim(
             $pemesanan->user_id,
@@ -241,7 +286,7 @@ class PemesananController extends Controller
             'status_tiket'
         );
 
-        return redirect()->route('pemesanan.index', ['tab' => 'saya'])->with('success', 'Pembayaran tiket ' . $pemesanan->kode_tiket . ' berhasil!');
+        return redirect()->route('wisatawan.dashboard')->with('success', 'Pembayaran tiket ' . $pemesanan->kode_tiket . ' berhasil!');
     }
 
     public function show(Request $request, Pemesanan $pemesanan): View
@@ -261,7 +306,8 @@ class PemesananController extends Controller
         $this->authorizeAccess($request, $pemesanan);
 
         if (! in_array($pemesanan->status, ['paid', 'sudah_digunakan'], true)) {
-            return redirect()->route('pemesanan.index')->with('error', 'Invoice hanya tersedia untuk tiket yang sudah dibayar.');
+            $redirectRoute = $request->user()->hasRole('wisatawan') ? 'wisatawan.dashboard' : 'pemesanan.index';
+            return redirect()->route($redirectRoute)->with('error', 'Invoice hanya tersedia untuk tiket yang sudah dibayar.');
         }
 
         $pemesanan->load(['wisata.kategori', 'user']);
@@ -280,7 +326,7 @@ class PemesananController extends Controller
         }
 
         if (! $pemesanan->isRefundable()) {
-            return redirect()->route('pemesanan.index')->with('error', 'Tiket tidak memenuhi syarat refund.');
+            return redirect()->route('wisatawan.dashboard')->with('error', 'Tiket tidak memenuhi syarat refund.');
         }
 
         $pemesanan->load('wisata');
@@ -298,7 +344,7 @@ class PemesananController extends Controller
         }
 
         if (! $pemesanan->isRefundable()) {
-            return redirect()->route('pemesanan.index')->with('error', 'Tiket tidak dapat di-refund karena sudah kadaluarsa, digunakan, atau belum paid.');
+            return redirect()->route('wisatawan.dashboard')->with('error', 'Tiket tidak dapat di-refund karena sudah kadaluarsa, digunakan, atau belum paid.');
         }
 
         $validated = $request->validate([
@@ -316,7 +362,7 @@ class PemesananController extends Controller
         Notifikasi::kirim(
             $pemesanan->user_id,
             'Pengajuan Refund Dikirim',
-            "Pengajuan refund untuk tiket {$pemesanan->kode_tiket} sedang menunggu tinjauan Admin/Pengelola.",
+            "Pengajuan refund untuk tiket {$pemesanan->kode_tiket} sedang menunggu tinjauan Pengelola.",
             route('pemesanan.show', $pemesanan),
             'status_tiket'
         );
@@ -331,7 +377,7 @@ class PemesananController extends Controller
             );
         }
 
-        return redirect()->route('pemesanan.index')->with('success', 'Pengajuan refund untuk tiket ' . $pemesanan->kode_tiket . ' telah dikirim.');
+        return redirect()->route('wisatawan.dashboard')->with('success', 'Pengajuan refund untuk tiket ' . $pemesanan->kode_tiket . ' telah dikirim.');
     }
 
     public function refundDecision(Request $request, Pemesanan $pemesanan): RedirectResponse

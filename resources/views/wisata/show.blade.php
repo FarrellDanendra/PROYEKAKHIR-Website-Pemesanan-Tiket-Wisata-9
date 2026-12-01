@@ -1,11 +1,5 @@
 <x-app-layout>
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-        @if (session('error'))
-            <div class="p-4 bg-rose-50 border-l-4 border-rose-500 rounded-2xl shadow-sm">
-                <p class="text-sm font-semibold text-rose-800">{{ session('error') }}</p>
-            </div>
-        @endif
-
         <!-- Card Container Utama -->
         <div class="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
             <!-- Banner Foto Besar -->
@@ -152,15 +146,19 @@
                                 </div>
                             </div>
 
-                            @if ($wisata->status_buka)
+                            @if (! $wisata->status_buka)
+                                <span class="px-5 py-2.5 bg-rose-100 text-rose-700 text-xs font-bold rounded-full uppercase tracking-wider">
+                                    Destinasi Sedang Tutup
+                                </span>
+                            @elseif (auth()->check() && ! auth()->user()->hasRole('wisatawan'))
+                                <span class="px-5 py-2.5 bg-amber-100 text-amber-800 text-xs font-bold rounded-full">
+                                    Pemesanan tiket hanya tersedia untuk akun Wisatawan
+                                </span>
+                            @else
                                 <button type="submit"
                                         class="py-3 px-8 bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm rounded-full shadow-lg transition font-brand uppercase tracking-wider">
                                     Pesan Sekarang
                                 </button>
-                            @else
-                                <span class="px-5 py-2.5 bg-rose-100 text-rose-700 text-xs font-bold rounded-full uppercase tracking-wider">
-                                    Destinasi Sedang Tutup
-                                </span>
                             @endif
                         </div>
                     </form>

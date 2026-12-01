@@ -23,7 +23,7 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'group flex flex-col bg-white border border-gray-100 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden h-full']) }}>
-    <!-- Image Box -->
+    <!-- Image Box (Tanpa Label Kategori & Tanpa Label Tutup/Buka) -->
     <div class="relative w-full h-52 bg-slate-100 overflow-hidden">
         @if ($gambarSrc)
             <img src="{{ $gambarSrc }}" alt="{{ $nama }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
@@ -32,26 +32,6 @@
                 <span class="text-xs uppercase tracking-wider font-medium">Foto Belum Tersedia</span>
             </div>
         @endif
-
-        <!-- Category Badge -->
-        <div class="absolute top-4 left-4">
-            <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-700 text-white shadow-md">
-                {{ $kategori }}
-            </span>
-        </div>
-
-        <!-- Status Operasional -->
-        <div class="absolute top-4 right-4">
-            @if ($statusBuka)
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500 text-white shadow-md">
-                    Buka
-                </span>
-            @else
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-rose-500 text-white shadow-md">
-                    Tutup
-                </span>
-            @endif
-        </div>
     </div>
 
     <!-- Content Box -->

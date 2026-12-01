@@ -54,6 +54,37 @@ class Wisata extends Model
     }
 
     /**
+     * Daftar metode pembayaran default apabila destinasi belum mengatur metode khusus.
+     */
+    public static function defaultMetodePembayaran(): array
+    {
+        return [
+            ['nama' => 'Transfer Bank (BCA)', 'nomor' => 'Rek: 123-456-7890 a/n Pengelola'],
+            ['nama' => 'QRIS', 'nomor' => 'Scan QRIS di Lokasi / Aplikasi'],
+            ['nama' => 'E-Wallet (DANA / OVO)', 'nomor' => '081234567890'],
+        ];
+    }
+
+    /**
+     * Mengambil metode pembayaran yang tersedia untuk destinasi ini.
+     */
+    public function daftarMetodePembayaran(): array
+    {
+        if (is_array($this->metode_pembayaran) && count($this->metode_pembayaran) > 0) {
+            $filtered = array_values(array_filter(
+                $this->metode_pembayaran,
+                fn ($m) => ! empty($m['nama']) && ! empty($m['nomor'])
+            ));
+
+            if (count($filtered) > 0) {
+                return $filtered;
+            }
+        }
+
+        return self::defaultMetodePembayaran();
+    }
+
+    /**
      * Scope query untuk hanya mengambil wisata yang berstatus buka.
      */
     public function scopeBuka(Builder $query): void

@@ -14,12 +14,6 @@
             </a>
         </div>
 
-        @if (session('success'))
-            <div class="p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-xl shadow-sm">
-                <p class="text-sm font-semibold text-emerald-800">{{ session('success') }}</p>
-            </div>
-        @endif
-
         <div class="rubick-card overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200">
                 <thead class="bg-slate-50">

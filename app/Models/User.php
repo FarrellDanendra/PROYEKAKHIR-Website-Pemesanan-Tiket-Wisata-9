@@ -63,4 +63,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Pemesanan::class, 'user_id');
     }
+
+    public function penarikanDanas(): HasMany
+    {
+        return $this->hasMany(PenarikanDana::class, 'user_id');
+    }
 }

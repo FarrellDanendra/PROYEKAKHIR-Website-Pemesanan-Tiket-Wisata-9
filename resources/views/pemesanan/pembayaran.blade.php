@@ -59,35 +59,44 @@
                             <label for="nama_pemesan" class="block text-sm font-semibold text-gray-700">
                                 Nama Lengkap <span class="text-red-500">*</span>
                             </label>
-                            <input type="text" name="nama_pemesan" id="nama_pemesan" required
+                            <input type="text" name="nama_pemesan" id="nama_pemesan" required minlength="2"
+                                   pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ\s.'\-,]*"
+                                   title="Nama tidak boleh diawali angka dan hanya boleh berisi huruf, spasi, serta tanda baca nama yang wajar (titik, koma, tanda hubung, apostrof)."
                                    value="{{ old('nama_pemesan', auth()->user()->name) }}"
                                    class="mt-1.5 block w-full rounded-xl border-gray-300 bg-white text-gray-800 shadow-sm focus:border-travela-navy focus:ring-travela-navy sm:text-sm">
+                            <p class="mt-1 text-[11px] text-gray-500">Isi nama asli pemesan (tidak boleh diawali angka).</p>
                             @error('nama_pemesan') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
                             <label for="email_pemesan" class="block text-sm font-semibold text-gray-700">
-                                Email <span class="text-red-500">*</span>
+                                Email (@gmail.com) <span class="text-red-500">*</span>
                             </label>
                             <input type="email" name="email_pemesan" id="email_pemesan" required
+                                   pattern="[a-zA-Z0-9._%+-]+@gmail\.com"
+                                   title="Email wajib menggunakan domain @gmail.com (contoh: pengguna@gmail.com)."
+                                   placeholder="contoh@gmail.com"
                                    value="{{ old('email_pemesan', auth()->user()->email) }}"
                                    class="mt-1.5 block w-full rounded-xl border-gray-300 bg-white text-gray-800 shadow-sm focus:border-travela-navy focus:ring-travela-navy sm:text-sm">
+                            <p class="mt-1 text-[11px] text-gray-500">Email wajib menggunakan domain @gmail.com.</p>
                             @error('email_pemesan') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
 
-                        <!-- NOMOR TELEPON: MINIMAL 12 DIGIT, MAKSIMAL 13 DIGIT ANGKA -->
+                        <!-- NOMOR TELEPON: 12-13 DIGIT ANGKA WAJAR -->
                         <div>
                             <label for="no_telepon" class="block text-sm font-semibold text-gray-700">
                                 Nomor Telepon <span class="text-red-500">*</span>
-                                <span class="text-xs text-rose-600 font-bold">(Minimal 12 digit, maksimal 13 digit)</span>
+                                <span class="text-xs text-rose-600 font-bold">(12-13 digit angka aktif)</span>
                             </label>
                             <input type="text" name="no_telepon" id="no_telepon" required
-                                   minlength="12" maxlength="13" pattern="[0-9]{12,13}"
+                                   minlength="12" maxlength="13"
+                                   pattern="(08[1-9][0-9]{9,10}|628[1-9][0-9]{8,9})"
+                                   title="Nomor telepon harus 12-13 digit angka valid (contoh: 081234567890) dan bukan angka berulang."
                                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 13);"
                                    placeholder="Contoh: 081234567890 (12 atau 13 digit)"
                                    value="{{ old('no_telepon', auth()->user()->no_telepon ?? '') }}"
                                    class="mt-1.5 block w-full rounded-xl border-gray-300 bg-white text-gray-800 shadow-sm focus:border-travela-navy focus:ring-travela-navy sm:text-sm">
-                            <p class="mt-1 text-[11px] text-gray-500">Nomor HP aktif Anda, hanya boleh berupa angka (12 s/d 13 digit).</p>
+                            <p class="mt-1 text-[11px] text-gray-500">Nomor HP aktif Anda (12-13 digit, misal 081234567890), bukan angka berulang seperti 1111111111111.</p>
                             @error('no_telepon') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                         </div>
 
@@ -148,20 +157,14 @@
                             </label>
 
                             @php
-                                $metodeTersedia = is_array($wisata->metode_pembayaran) && count($wisata->metode_pembayaran) > 0
-                                    ? $wisata->metode_pembayaran
-                                    : [
-                                        ['nama' => 'Transfer Bank (BCA)', 'nomor' => 'Rek: 123-456-7890 a/n Pengelola'],
-                                        ['nama' => 'QRIS', 'nomor' => 'Scan QRIS di Lokasi / Aplikasi'],
-                                        ['nama' => 'E-Wallet (DANA / OVO)', 'nomor' => '081234567890'],
-                                    ];
+                                $metodeTersedia = $wisata->daftarMetodePembayaran();
                                 $selectedMetode = old('metode_pembayaran', $pemesanan->metode_pembayaran ?? '');
                             @endphp
 
                             <div class="grid grid-cols-1 gap-3">
                                 @foreach ($metodeTersedia as $m)
                                     @php
-                                        $valString = $m['nama'] . ' (' . $m['nomor'] . ')';
+                                        $valString = trim($m['nama']) . ' (' . trim($m['nomor']) . ')';
                                     @endphp
                                     <label class="flex items-start space-x-3 p-4 border border-gray-200 rounded-xl cursor-pointer bg-gray-50/50 hover:bg-blue-50/50 hover:border-travela-navy/40 transition">
                                         <input type="radio" name="metode_pembayaran" value="{{ $valString }}"
@@ -194,6 +197,33 @@
         </div>
     </div>
 
+    @if (!$pemesanan)
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const phoneInput = document.getElementById('no_telepon');
+            if (phoneInput) {
+                const validatePhone = () => {
+                    const val = phoneInput.value.trim();
+                    if (!val) {
+                        phoneInput.setCustomValidity('');
+                        return;
+                    }
+                    const uniqueCount = new Set(val.split('')).size;
+                    const asc = '01234567890123456789';
+                    const desc = '98765432109876543210';
+                    if (uniqueCount < 4 || /(\d)\1{5,}/.test(val) || asc.includes(val) || desc.includes(val)) {
+                        phoneInput.setCustomValidity('Nomor telepon tidak boleh berupa angka berulang atau deret tidak wajar.');
+                    } else {
+                        phoneInput.setCustomValidity('');
+                    }
+                };
+                phoneInput.addEventListener('input', validatePhone);
+                validatePhone();
+            }
+        });
+        </script>
+    @endif
+
     @if ($pemesanan && $pemesanan->batas_bayar)
         <script>
         document.addEventListener('DOMContentLoaded', function () {
@@ -204,7 +234,7 @@
                 if (diff <= 0) {
                     clearInterval(interval);
                     el.textContent = 'Waktu Habis';
-                    window.location.href = "{{ route('pemesanan.index', ['tab' => 'saya']) }}";
+                    window.location.href = "{{ route('wisatawan.dashboard') }}";
                     return;
                 }
                 const m = Math.floor(diff / 60000);

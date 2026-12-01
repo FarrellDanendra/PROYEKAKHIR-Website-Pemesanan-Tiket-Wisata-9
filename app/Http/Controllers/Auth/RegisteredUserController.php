@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\GmailEmail;
+use App\Rules\ValidPhoneNumber;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,13 +34,12 @@ class RegisteredUserController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'no_telepon' => ['required', 'regex:/^[0-9]{12,13}$/'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', new GmailEmail(), 'unique:' . User::class],
+            'no_telepon' => ['required', new ValidPhoneNumber()],
             'alamat' => ['required', 'string', 'max:500'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ], [
             'no_telepon.required' => 'Nomor telepon wajib diisi.',
-            'no_telepon.regex' => 'Nomor telepon wajib berupa angka 12 sampai 13 digit.',
             'alamat.required' => 'Alamat lengkap wajib diisi.',
         ]);
 

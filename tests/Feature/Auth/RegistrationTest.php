@@ -18,9 +18,13 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register(): void
     {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'wisatawan']);
+
         $response = $this->post('/register', [
             'name' => 'Test User',
-            'email' => 'test@example.com',
+            'email' => 'testuser@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Jl. Malioboro No. 10, Yogyakarta',
             'password' => 'password',
             'password_confirmation' => 'password',
         ]);

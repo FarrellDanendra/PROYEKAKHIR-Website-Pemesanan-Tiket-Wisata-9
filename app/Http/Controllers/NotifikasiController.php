@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notifikasi;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class NotifikasiController extends Controller
 {
@@ -18,16 +20,25 @@ class NotifikasiController extends Controller
         return redirect($notifikasi->url ?: route('dashboard'));
     }
 
-    public function readAll(): RedirectResponse
+    public function readAll(Request $request): RedirectResponse|JsonResponse
     {
         Notifikasi::where('user_id', auth()->id())
             ->where('is_read', false)
             ->update(['is_read' => true]);
 
-        return back()->with('success', 'Semua notifikasi telah ditandai dibaca.');
+        $message = 'Semua notifikasi telah ditandai dibaca.';
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 
-    public function destroy(Notifikasi $notifikasi): RedirectResponse
+    public function destroy(Request $request, Notifikasi $notifikasi): RedirectResponse|JsonResponse
     {
         if ($notifikasi->user_id !== auth()->id()) {
             abort(403);
@@ -35,13 +46,31 @@ class NotifikasiController extends Controller
 
         $notifikasi->delete();
 
-        return back()->with('success', 'Notifikasi berhasil dihapus.');
+        $message = 'Notifikasi berhasil dihapus.';
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 
-    public function destroyAll(): RedirectResponse
+    public function destroyAll(Request $request): RedirectResponse|JsonResponse
     {
         Notifikasi::where('user_id', auth()->id())->delete();
 
-        return back()->with('success', 'Semua notifikasi berhasil dihapus.');
+        $message = 'Semua notifikasi berhasil dihapus.';
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 }

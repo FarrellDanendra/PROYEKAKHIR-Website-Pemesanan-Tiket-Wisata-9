@@ -43,9 +43,9 @@ class PemesananController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasAnyRole(['wisatawan', 'admin'])) {
+        if (! $user->hasRole('wisatawan')) {
             return response()->json([
-                'message' => 'Akses ditolak. Hanya wisatawan atau admin yang dapat membuat pemesanan tiket.',
+                'message' => 'Akses ditolak. Hanya wisatawan yang dapat membuat pemesanan tiket.',
             ], 403);
         }
 
