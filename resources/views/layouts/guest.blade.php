@@ -5,7 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Pemesanan Tiket Wisata') }}</title>
+        <title>mlaku.io - Pemesanan Tiket Wisata</title>
+        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+        <link rel="alternate icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
         <!-- Google Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +34,7 @@
             <div class="text-center mb-8">
                 <a href="{{ route('wisata.index') }}" class="inline-block">
                     <span class="font-heading text-3xl font-extrabold text-white tracking-wide">
-                        Pesona Wisata
+                        mlaku.io
                     </span>
                     <p class="text-xs uppercase tracking-widest text-blue-200 mt-1 font-medium">Sistem Pemesanan Tiket Destinasi</p>
                 </a>
@@ -44,7 +46,7 @@
 
             <div class="text-center mt-6">
                 <a href="{{ route('wisata.index') }}" class="text-xs text-blue-100 hover:text-white transition font-medium">
-                    &larr; Kembali ke Katalog Destinasi
+                    &larr; Kembali ke Beranda
                 </a>
             </div>
         </div>

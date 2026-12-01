@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pemesanan;
+use App\Models\PenarikanDana;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -11,6 +13,7 @@ class LaporanController extends Controller
     {
         $user = auth()->user();
         $isPengelola = $user->hasRole('pengelola');
+        $paidStatuses = ['paid', 'sudah_digunakan'];
 
         $rekapQuery = DB::table('kategori_wisatas')
             ->leftJoin('wisatas', function ($join) use ($isPengelola, $user) {
@@ -19,7 +22,10 @@ class LaporanController extends Controller
                     $join->where('wisatas.user_id', '=', $user->id);
                 }
             })
-            ->leftJoin('pemesanans', 'wisatas.id', '=', 'pemesanans.wisata_id')
+            ->leftJoin('pemesanans', function ($join) use ($paidStatuses) {
+                $join->on('wisatas.id', '=', 'pemesanans.wisata_id')
+                     ->whereIn('pemesanans.status', $paidStatuses);
+            })
             ->select(
                 'kategori_wisatas.id',
                 'kategori_wisatas.nama as nama_kategori',
@@ -37,17 +43,64 @@ class LaporanController extends Controller
             $totalTiket = DB::table('pemesanans')
                 ->join('wisatas', 'pemesanans.wisata_id', '=', 'wisatas.id')
                 ->where('wisatas.user_id', $user->id)
+                ->whereIn('pemesanans.status', $paidStatuses)
                 ->sum('pemesanans.jumlah_tiket') ?? 0;
-            $totalPendapatan = DB::table('pemesanans')
+            $totalPemasukan = (float) (DB::table('pemesanans')
                 ->join('wisatas', 'pemesanans.wisata_id', '=', 'wisatas.id')
                 ->where('wisatas.user_id', $user->id)
-                ->sum('pemesanans.total_harga') ?? 0;
+                ->whereIn('pemesanans.status', $paidStatuses)
+                ->sum('pemesanans.total_harga') ?? 0);
+            $totalPengeluaran = (float) (DB::table('penarikan_danas')
+                ->where('user_id', $user->id)
+                ->where('status', 'berhasil')
+                ->sum('nominal') ?? 0);
         } else {
             $totalWisata = DB::table('wisatas')->count();
-            $totalTiket = DB::table('pemesanans')->sum('jumlah_tiket') ?? 0;
-            $totalPendapatan = DB::table('pemesanans')->sum('total_harga') ?? 0;
+            $totalTiket = DB::table('pemesanans')
+                ->whereIn('status', $paidStatuses)
+                ->sum('jumlah_tiket') ?? 0;
+            $totalPemasukan = (float) (DB::table('pemesanans')
+                ->whereIn('status', $paidStatuses)
+                ->sum('total_harga') ?? 0);
+            $totalPengeluaran = (float) (DB::table('penarikan_danas')
+                ->where('status', 'berhasil')
+                ->sum('nominal') ?? 0);
         }
 
-        return view('laporan.index', compact('rekapPerKategori', 'totalWisata', 'totalTiket', 'totalPendapatan'));
+        $totalPendapatan = $totalPemasukan;
+        $saldoAkhir = $totalPemasukan - $totalPengeluaran;
+
+        $pemasukanQuery = Pemesanan::with(['wisata', 'user'])
+            ->whereIn('status', $paidStatuses)
+            ->when($isPengelola, function ($q) use ($user) {
+                $q->whereHas('wisata', fn ($w) => $w->where('user_id', $user->id));
+            })
+            ->orderByDesc('paid_at')
+            ->orderByDesc('created_at');
+
+        $rincianPemasukan = $pemasukanQuery
+            ->paginate(10, ['*'], 'pemasukan_page')
+            ->withQueryString();
+
+        $pengeluaranQuery = PenarikanDana::with('user')
+            ->when($isPengelola, fn ($q) => $q->where('user_id', $user->id))
+            ->latest('tanggal_penarikan');
+
+        $rincianPengeluaran = $pengeluaranQuery
+            ->paginate(10, ['*'], 'pengeluaran_page')
+            ->withQueryString();
+
+        return view('laporan.index', compact(
+            'rekapPerKategori',
+            'totalWisata',
+            'totalTiket',
+            'totalPendapatan',
+            'totalPemasukan',
+            'totalPengeluaran',
+            'saldoAkhir',
+            'rincianPemasukan',
+            'rincianPengeluaran',
+            'isPengelola'
+        ));
     }
 }

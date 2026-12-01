@@ -1,0 +1,336 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\KategoriWisata;
+use App\Models\Notifikasi;
+use App\Models\Pemesanan;
+use App\Models\PenarikanDana;
+use App\Models\User;
+use App\Models\Wisata;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class RevisiFiturTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach (['admin', 'pengelola', 'petugas', 'wisatawan'] as $roleName) {
+            Role::firstOrCreate(['name' => $roleName]);
+        }
+    }
+
+    private function createUserWithRole(string $role, array $overrides = []): User
+    {
+        $user = User::factory()->create(array_merge([
+            'email' => $role . '_' . Str::random(5) . '@gmail.com',
+            'role' => $role,
+            'email_verified_at' => now(),
+            'is_blocked' => false,
+        ], $overrides));
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    private function createWisata(User $pengelola, array $overrides = []): Wisata
+    {
+        $kategori = KategoriWisata::firstOrCreate(
+            ['slug' => 'wisata-alam'],
+            ['nama' => 'Wisata Alam', 'deskripsi' => 'Alam terbuka']
+        );
+
+        return Wisata::create(array_merge([
+            'kategori_wisata_id' => $kategori->id,
+            'user_id' => $pengelola->id,
+            'nama' => 'Pantai Indah ' . Str::random(4),
+            'slug' => 'pantai-indah-' . Str::lower(Str::random(5)),
+            'deskripsi' => 'Deskripsi wisata indah.',
+            'harga_tiket' => 50000,
+            'metode_pembayaran' => null,
+            'lokasi' => 'Gunungkidul, Yogyakarta',
+            'status_buka' => true,
+            'tanggal_buka' => Carbon::today()->toDateString(),
+        ], $overrides));
+    }
+
+    public function test_phone_name_and_gmail_validation_on_checkout(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola);
+
+        $response = $this->actingAs($wisatawan)->post(route('pemesanan.checkout.process'), [
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 2,
+            'nama_pemesan' => '1111Administrator',
+            'email_pemesan' => 'pengelola@yahoo.com',
+            'no_telepon' => '1111111111111',
+            'alamat' => 'Jl. Sudirman No. 1',
+        ]);
+
+        $response->assertSessionHasErrors(['nama_pemesan', 'email_pemesan', 'no_telepon']);
+    }
+
+    public function test_gmail_validation_rejects_missing_com_on_register(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Budi Santoso',
+            'email' => 'pengelola2@gmail',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Yogyakarta',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertSessionHasErrors(['email']);
+    }
+
+    public function test_bca_payment_succeeds_without_truncation_error(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola, ['harga_tiket' => 100000]);
+
+        $checkout = $this->actingAs($wisatawan)->post(route('pemesanan.checkout.process'), [
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 2,
+            'nama_pemesan' => "M. Ma'ruf Al-Faruq",
+            'email_pemesan' => 'wisatawan.valid@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Jl. Kaliurang Km 5',
+        ]);
+
+        $pemesanan = Pemesanan::firstOrFail();
+        $checkout->assertRedirect(route('pemesanan.pay', $pemesanan));
+
+        $bcaValue = 'Transfer Bank (BCA) (Rek: 123-456-7890 a/n Pengelola)';
+        $payResponse = $this->actingAs($wisatawan)->post(route('pemesanan.pay.process', $pemesanan), [
+            'action' => 'bayar',
+            'metode_pembayaran' => $bcaValue,
+        ]);
+
+        $payResponse->assertRedirect(route('wisatawan.dashboard'));
+        $pemesanan->refresh();
+        $this->assertSame('paid', $pemesanan->status);
+        $this->assertSame($bcaValue, $pemesanan->metode_pembayaran);
+    }
+
+    public function test_wisata_dates_must_be_today_or_later(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $kategori = KategoriWisata::create(['nama' => 'Bahari', 'slug' => 'bahari', 'deskripsi' => 'Pantai']);
+
+        $response = $this->actingAs($pengelola)->post(route('wisata.store'), [
+            'nama' => 'Pantai Parangtritis',
+            'kategori_wisata_id' => $kategori->id,
+            'harga_tiket' => 15000,
+            'lokasi' => 'Bantul',
+            'deskripsi' => 'Pantai selatan',
+            'status_buka' => '1',
+            'tanggal_buka' => Carbon::yesterday()->toDateString(),
+            'tanggal_tutup_mulai' => Carbon::yesterday()->toDateString(),
+            'tanggal_tutup_selesai' => Carbon::yesterday()->toDateString(),
+            'metode_nama' => ['Transfer Bank (BCA)'],
+            'metode_nomor' => ['1234567890 a/n Pengelola'],
+        ]);
+
+        $response->assertSessionHasErrors(['tanggal_buka', 'tanggal_tutup_mulai', 'tanggal_tutup_selesai']);
+    }
+
+    public function test_pengelola_withdrawal_and_admin_pengelola_laporan_rekap(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola, ['harga_tiket' => 100000]);
+
+        $pemesanan = new Pemesanan([
+            'kode_tiket' => 'TKT-WD000001',
+            'wisata_id' => $wisata->id,
+            'nama_pemesan' => 'Siti Aminah',
+            'email_pemesan' => 'siti@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Sleman',
+            'metode_pembayaran' => 'Transfer Bank (BCA) (Rek: 123-456-7890 a/n Pengelola)',
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 2,
+            'total_harga' => 200000,
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+        $pemesanan->user_id = $wisatawan->id;
+        $pemesanan->save();
+
+        // Penarikan melebihi saldo (200.000) harus ditolak
+        $overdraw = $this->actingAs($pengelola)->post(route('pengelola.penarikan.store'), [
+            'nominal' => 250000,
+            'metode_tujuan' => 'Transfer Bank BCA',
+            'nomor_rekening' => '1234567890',
+            'idempotency_key' => (string) Str::uuid(),
+        ]);
+        $overdraw->assertSessionHasErrors(['nominal']);
+        $this->assertSame(0, PenarikanDana::count());
+
+        // Penarikan valid 100.000
+        $key = (string) Str::uuid();
+        $validWithdraw = $this->actingAs($pengelola)->post(route('pengelola.penarikan.store'), [
+            'nominal' => 100000,
+            'metode_tujuan' => 'Transfer Bank BCA',
+            'nomor_rekening' => '1234567890',
+            'keterangan' => 'Penarikan tahap 1',
+            'idempotency_key' => $key,
+        ]);
+        $validWithdraw->assertRedirect(route('pengelola.penarikan.index'));
+        $validWithdraw->assertSessionHas('success');
+
+        // Pengajuan ulang dengan idempotency_key yang sama ditolak (anti double-withdraw)
+        $duplicate = $this->actingAs($pengelola)->post(route('pengelola.penarikan.store'), [
+            'nominal' => 100000,
+            'metode_tujuan' => 'Transfer Bank BCA',
+            'nomor_rekening' => '1234567890',
+            'idempotency_key' => $key,
+        ]);
+        $duplicate->assertSessionHasErrors(['nominal']);
+        $this->assertSame(1, PenarikanDana::count());
+
+        // Laporan Pengelola & Admin menampilkan Saldo Akhir = 200.000 - 100.000 = 100.000
+        $laporanPengelola = $this->actingAs($pengelola)->get(route('laporan.index'));
+        $laporanPengelola->assertOk();
+        $laporanPengelola->assertViewHas('totalPemasukan', 200000.0);
+        $laporanPengelola->assertViewHas('totalPengeluaran', 100000.0);
+        $laporanPengelola->assertViewHas('saldoAkhir', 100000.0);
+
+        $laporanAdmin = $this->actingAs($admin)->get(route('laporan.index'));
+        $laporanAdmin->assertOk();
+        $laporanAdmin->assertViewHas('totalPemasukan', 200000.0);
+        $laporanAdmin->assertViewHas('totalPengeluaran', 100000.0);
+        $laporanAdmin->assertViewHas('saldoAkhir', 100000.0);
+        $laporanAdmin->assertSee('Penarikan tahap 1');
+    }
+
+    public function test_role_restrictions_for_admin_pengelola_and_wisatawan(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        $pengelola = $this->createUserWithRole('pengelola');
+        $pengelolaLain = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola);
+
+        // Admin tidak bisa kelola wisata, tidak bisa pesan tiket, tidak bisa kelola pemesanan
+        $this->actingAs($admin)->get(route('wisata.manage'))->assertForbidden();
+        $this->actingAs($admin)->get(route('wisata.create'))->assertForbidden();
+        $this->actingAs($admin)->get(route('pemesanan.index'))->assertForbidden();
+        $this->actingAs($admin)->get(route('pemesanan.checkout', ['wisata_id' => $wisata->id, 'tanggal_kunjungan' => Carbon::tomorrow()->toDateString()]))->assertForbidden();
+
+        // Admin bisa kelola kategori & promo
+        $this->actingAs($admin)->get(route('kategori.index'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.promo.index'))->assertOk();
+
+        // Pengelola tidak bisa kelola kategori, promo, atau pesan tiket
+        $this->actingAs($pengelola)->get(route('kategori.index'))->assertForbidden();
+        $this->actingAs($pengelola)->get(route('admin.promo.index'))->assertForbidden();
+        $this->actingAs($pengelola)->get(route('pemesanan.checkout', ['wisata_id' => $wisata->id, 'tanggal_kunjungan' => Carbon::tomorrow()->toDateString()]))->assertForbidden();
+
+        // Pengelola hanya bisa kelola wisata miliknya sendiri
+        $this->actingAs($pengelola)->get(route('wisata.manage'))->assertOk();
+        $this->actingAs($pengelolaLain)->get(route('wisata.edit', $wisata))->assertForbidden();
+
+        // Wisatawan diarahkan ke dashboard saat membuka /pemesanan dan dashboard menampilkan pesanan
+        $this->actingAs($wisatawan)->get(route('wisatawan.dashboard'))->assertOk()->assertSee('Pesanan & Tiket Saya');
+        $this->actingAs($wisatawan)->get(route('pemesanan.index'))->assertRedirect(route('wisatawan.dashboard'));
+    }
+
+    public function test_notification_ajax_actions_and_subscribe_redirect_to_newsletter(): void
+    {
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $notif = Notifikasi::create([
+            'user_id' => $wisatawan->id,
+            'judul' => 'Info',
+            'pesan' => 'Pesan uji',
+            'url' => '/wisatawan/dashboard',
+            'tipe' => 'info',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($wisatawan)
+            ->postJson(route('notifikasi.read-all'))
+            ->assertOk()
+            ->assertJson(['success' => true, 'message' => 'Semua notifikasi telah ditandai dibaca.']);
+
+        $this->actingAs($wisatawan)
+            ->deleteJson(route('notifikasi.destroy', $notif))
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $subResp = $this->actingAs($wisatawan)->post(route('subscribe'), [
+            'email' => 'invalid@yahoo.com',
+        ]);
+        $subResp->assertRedirect(route('wisata.index') . '#newsletter');
+        $subResp->assertSessionHasErrors(['email']);
+    }
+
+    public function test_public_homepage_hides_closed_wisata_and_removed_sections(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $openWisata = $this->createWisata($pengelola, ['nama' => 'Wisata Terbuka Keren', 'status_buka' => true]);
+        $closedWisata = $this->createWisata($pengelola, ['nama' => 'Wisata Sedang Tutup', 'status_buka' => false]);
+
+        $resp = $this->get(route('wisata.index'));
+        $resp->assertOk();
+        $resp->assertSee('mlaku.io');
+        $resp->assertSee($openWisata->nama);
+        $resp->assertDontSee($closedWisata->nama);
+        $resp->assertDontSee('Online Booking');
+        $resp->assertDontSee('Our Clients Say');
+    }
+
+    public function test_ui_elements_on_dashboards_sidebar_and_403_page(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+
+        // Buat 4 wisata buka untuk menguji tombol Lihat Lainnya
+        for ($i = 1; $i <= 4; $i++) {
+            $this->createWisata($pengelola, ['nama' => "Destinasi Uji {$i}", 'status_buka' => true]);
+        }
+
+        $homeResp = $this->actingAs($wisatawan)->get(route('wisata.index'));
+        $homeResp->assertOk();
+        $homeResp->assertSee('Lihat Lainnya');
+        $homeResp->assertDontSee('Pesanan Saya');
+        $homeResp->assertDontSee('Panel Kelola');
+
+        // Dashboard Admin: tanpa banner selamat datang, tanpa Reload Data, tanpa Kelola Sistem, tanpa Total Pendapatan Tiket, ada dropdown profil
+        $adminDash = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $adminDash->assertOk();
+        $adminDash->assertDontSee('Selamat datang di Panel Administrator');
+        $adminDash->assertDontSee('Reload Data');
+        $adminDash->assertDontSee('Kelola Sistem & Otoritas Penuh');
+        $adminDash->assertDontSee('Total Pendapatan Tiket');
+        $adminDash->assertDontSee('Katalog Wisata');
+        $adminDash->assertSee('mlaku.io');
+
+        // Dashboard Pengelola: sidebar memiliki Kelola Wisata, Penarikan Dana
+        $pengelolaDash = $this->actingAs($pengelola)->get(route('pengelola.dashboard'));
+        $pengelolaDash->assertOk();
+        $pengelolaDash->assertSee('Kelola Wisata');
+        $pengelolaDash->assertSee('Penarikan Dana');
+        $pengelolaDash->assertDontSee('Promo Tiket');
+
+        // Halaman 403 menampilkan pesan Role Tidak Sesuai
+        $forbiddenResp = $this->actingAs($admin)->get(route('wisata.manage'));
+        $forbiddenResp->assertForbidden();
+        $forbiddenResp->assertSee('Role Tidak Sesuai');
+    }
+}

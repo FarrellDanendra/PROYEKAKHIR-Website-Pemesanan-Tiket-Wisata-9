@@ -8,9 +8,11 @@ use App\Models\PromoTiket;
 use App\Models\Subscriber;
 use App\Models\User;
 use App\Models\Wisata;
+use App\Rules\GmailEmail;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class PromoTiketController extends Controller
@@ -113,9 +115,24 @@ class PromoTiketController extends Controller
 
     public function subscribe(Request $request): RedirectResponse
     {
+        $newsletterUrl = route('wisata.index') . '#newsletter';
         $user = $request->user();
+
         if (! $user) {
-            return redirect()->route('login')->with('error', 'Silakan masuk akun terlebih dahulu untuk berlangganan newsletter promo.');
+            return redirect()->route('login')->with('error', 'Silakan masuk akun terlebih dahulu untuk berlangganan info promo.');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', new GmailEmail()],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->to($newsletterUrl)
+                ->withErrors($validator)
+                ->withInput();
         }
 
         $jumlahBeli = Pemesanan::where('user_id', $user->id)
@@ -123,13 +140,11 @@ class PromoTiketController extends Controller
             ->count();
 
         if ($jumlahBeli < 3) {
-            return back()->with('error', "Anda harus membeli tiket wisata minimal 3 kali terlebih dahulu untuk bisa subscribe (saat ini: {$jumlahBeli}/3 pembelian).");
+            return redirect()->to($newsletterUrl)
+                ->with('error', "Anda harus membeli tiket wisata minimal 3 kali terlebih dahulu untuk bisa berlangganan promo (saat ini: {$jumlahBeli}/3 pembelian).");
         }
 
-        $validated = $request->validate([
-            'email' => ['required', 'email', 'max:255'],
-        ]);
-
+        $validated = $validator->validated();
         $email = strtolower(trim($validated['email']));
         $today = Carbon::today()->toDateString();
 
@@ -138,7 +153,8 @@ class PromoTiketController extends Controller
         if ($subscriber) {
             $isSameDay = $subscriber->last_submitted_date && $subscriber->last_submitted_date->toDateString() === $today;
             if ($isSameDay && $subscriber->submissions_today >= 2) {
-                return back()->with('error', 'Anda sudah mencapai batas maksimal 2 kali pengiriman email subscribe hari ini. Silakan coba lagi besok.');
+                return redirect()->to($newsletterUrl)
+                    ->with('error', 'Anda sudah mencapai batas maksimal 2 kali pengiriman email langganan hari ini. Silakan coba lagi besok.');
             }
 
             $subscriber->update([
@@ -155,8 +171,8 @@ class PromoTiketController extends Controller
             ]);
         }
 
-        $adminsAndManagers = User::role(['admin', 'pengelola'])->pluck('id');
-        foreach ($adminsAndManagers as $uid) {
+        $admins = User::role('admin')->pluck('id');
+        foreach ($admins as $uid) {
             Notifikasi::kirim(
                 $uid,
                 'Permintaan Promo Subscriber',
@@ -166,6 +182,7 @@ class PromoTiketController extends Controller
             );
         }
 
-        return back()->with('success', 'Email sudah terkirim! Silakan tunggu respon kode promo dari Admin melalui notifikasi akun Anda.');
+        return redirect()->to($newsletterUrl)
+            ->with('success', 'Email sudah terkirim! Silakan tunggu respon kode promo dari Admin melalui notifikasi akun Anda.');
     }
 }

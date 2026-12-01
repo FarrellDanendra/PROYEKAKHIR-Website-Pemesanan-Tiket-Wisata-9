@@ -6,24 +6,15 @@
     @php
         $myWisataIds = \App\Models\Wisata::where('user_id', auth()->id())->pluck('id');
         $totalWisata = $myWisataIds->count();
-        $tiketTerjual = \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->where('status', 'paid')->count();
+        $tiketTerjual = \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->whereIn('status', ['paid', 'sudah_digunakan'])->count();
         $refundMenunggu = \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->where('status', 'refund')->count();
-        $totalPendapatan = \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->where('status', 'paid')->sum('total_harga');
+        $totalPemasukan = (float) \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->whereIn('status', ['paid', 'sudah_digunakan'])->sum('total_harga');
+        $totalPengeluaran = (float) \App\Models\PenarikanDana::where('user_id', auth()->id())->where('status', 'berhasil')->sum('nominal');
+        $saldoTersedia = max(0, $totalPemasukan - $totalPengeluaran);
         $recentOrders = \App\Models\Pemesanan::with(['user', 'wisata'])->whereIn('wisata_id', $myWisataIds)->latest()->take(5)->get();
     @endphp
 
     <div class="space-y-6">
-        <!-- Welcome Banner -->
-        <div class="bg-[#1C3FAA] text-white px-5 py-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
-            <div class="flex items-center gap-3 text-xs sm:text-sm">
-                <i class="fas fa-store text-blue-200"></i>
-                <span>Selamat datang, <strong>{{ auth()->user()->name }}</strong>. Kelola destinasi dan pesanan tiket wisata Anda di sini.</span>
-            </div>
-            <a href="{{ route('wisata.create') }}" class="text-xs font-bold underline text-blue-100 hover:text-white shrink-0">
-                + Tambah Wisata Baru
-            </a>
-        </div>
-
         <!-- General Report -->
         <div>
             <div class="flex items-center justify-between mb-4">
@@ -76,11 +67,13 @@
                         <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                             <i class="fas fa-wallet text-lg"></i>
                         </div>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Pendapatan</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Saldo Tersedia</span>
                     </div>
                     <div class="mt-5">
-                        <div class="text-xl font-extrabold text-slate-800 font-brand">Rp {{ number_format($totalPendapatan, 0, ',', '.') }}</div>
-                        <div class="text-xs text-slate-500 mt-1">Total Pendapatan Paid</div>
+                        <div class="text-xl font-extrabold text-slate-800 font-brand">Rp {{ number_format($saldoTersedia, 0, ',', '.') }}</div>
+                        <div class="text-xs text-slate-500 mt-1">
+                            Pemasukan Rp {{ number_format($totalPemasukan, 0, ',', '.') }} &bull; Ditarik Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -92,12 +85,15 @@
                 <div>
                     <h3 class="text-xl font-bold font-brand">Aksi Cepat Pengelolaan</h3>
                     <p class="text-xs sm:text-sm text-blue-100 mt-2 leading-relaxed">
-                        Kelola informasi operasional destinasi wisata Anda, pantau pemesanan masuk dari wisatawan secara real-time, dan proses pengajuan refund.
+                        Kelola informasi operasional destinasi wisata Anda, pantau pemesanan masuk dari wisatawan secara real-time, tarik saldo pendapatan, dan proses pengajuan refund.
                     </p>
                 </div>
                 <div class="mt-6 flex flex-wrap gap-2.5">
-                    <a href="{{ route('wisata.create') }}" class="px-4 py-2.5 bg-white text-[#1C3FAA] hover:bg-blue-50 text-xs font-bold rounded-lg shadow transition">
-                        + Tambah Wisata
+                    <a href="{{ route('wisata.manage') }}" class="px-4 py-2.5 bg-white text-[#1C3FAA] hover:bg-blue-50 text-xs font-bold rounded-lg shadow transition">
+                        Kelola Wisata
+                    </a>
+                    <a href="{{ route('pengelola.penarikan.index') }}" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg shadow transition">
+                        Tarik Dana
                     </a>
                     <a href="{{ route('pemesanan.index') }}" class="px-4 py-2.5 bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold rounded-lg border border-white/20 transition">
                         Pesanan Masuk

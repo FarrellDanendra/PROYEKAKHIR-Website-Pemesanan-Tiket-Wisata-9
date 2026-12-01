@@ -162,9 +162,10 @@
 
         <div>
             <label for="tanggal_buka" class="block text-sm font-semibold text-slate-700">
-                Tanggal Buka Operasional <span class="text-xs font-normal text-slate-500">(Wajib jika status buka aktif)</span>
+                Tanggal Buka Operasional <span class="text-xs font-normal text-slate-500">(Wajib jika status buka aktif, mulai hari ini)</span>
             </label>
             <input type="date" name="tanggal_buka" id="tanggal_buka"
+                   min="{{ date('Y-m-d') }}"
                    value="{{ old('tanggal_buka', isset($wisata->tanggal_buka) && $wisata->tanggal_buka ? $wisata->tanggal_buka->format('Y-m-d') : date('Y-m-d')) }}"
                    class="mt-1.5 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
             @error('tanggal_buka')
@@ -177,12 +178,13 @@
                 Tutup Sementara pada Rentang Tanggal Tertentu (Opsional)
             </label>
             <p class="text-xs text-slate-500 mb-2">
-                Jika diisi, wisatawan tidak dapat membeli tiket pada tanggal tersebut. Tiket paid/pending pada tanggal tersebut otomatis direfund.
+                Jika diisi, tanggal harus dimulai dari hari ini atau setelahnya. Tiket paid/pending pada tanggal tersebut otomatis direfund.
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label for="tanggal_tutup_mulai" class="block text-xs font-medium text-slate-600">Mulai Tutup</label>
                     <input type="date" name="tanggal_tutup_mulai" id="tanggal_tutup_mulai"
+                           min="{{ date('Y-m-d') }}"
                            value="{{ old('tanggal_tutup_mulai', isset($wisata->tanggal_tutup_mulai) && $wisata->tanggal_tutup_mulai ? $wisata->tanggal_tutup_mulai->format('Y-m-d') : '') }}"
                            class="mt-1 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
                     @error('tanggal_tutup_mulai') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
@@ -190,6 +192,7 @@
                 <div>
                     <label for="tanggal_tutup_selesai" class="block text-xs font-medium text-slate-600">Sampai Tanggal</label>
                     <input type="date" name="tanggal_tutup_selesai" id="tanggal_tutup_selesai"
+                           min="{{ date('Y-m-d') }}"
                            value="{{ old('tanggal_tutup_selesai', isset($wisata->tanggal_tutup_selesai) && $wisata->tanggal_tutup_selesai ? $wisata->tanggal_tutup_selesai->format('Y-m-d') : '') }}"
                            class="mt-1 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
                     @error('tanggal_tutup_selesai') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
@@ -267,7 +270,7 @@
 
     <!-- Tombol Aksi -->
     <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-200">
-        <a href="{{ route('wisata.index') }}" class="px-5 py-2.5 border border-slate-300 text-sm font-semibold rounded-xl text-slate-700 bg-white hover:bg-slate-50 transition">
+        <a href="{{ route('wisata.manage') }}" class="px-5 py-2.5 border border-slate-300 text-sm font-semibold rounded-xl text-slate-700 bg-white hover:bg-slate-50 transition">
             Batal
         </a>
         <button type="submit" class="px-6 py-2.5 bg-[#1C3FAA] hover:bg-blue-800 text-white text-sm font-semibold rounded-xl shadow-sm transition">
@@ -278,6 +281,19 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const todayStr = "{{ date('Y-m-d') }}";
+    const tglMulai = document.getElementById('tanggal_tutup_mulai');
+    const tglSelesai = document.getElementById('tanggal_tutup_selesai');
+
+    if (tglMulai && tglSelesai) {
+        const syncSelesaiMin = () => {
+            const minDate = tglMulai.value && tglMulai.value > todayStr ? tglMulai.value : todayStr;
+            tglSelesai.min = minDate;
+        };
+        tglMulai.addEventListener('change', syncSelesaiMin);
+        syncSelesaiMin();
+    }
+
     const defaultLat = -7.797068;
     const defaultLng = 110.370529;
 

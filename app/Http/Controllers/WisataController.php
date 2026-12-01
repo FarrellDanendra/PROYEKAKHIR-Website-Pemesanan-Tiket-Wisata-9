@@ -8,7 +8,6 @@ use App\Models\Fasilitas;
 use App\Models\KategoriWisata;
 use App\Models\Notifikasi;
 use App\Models\Pemesanan;
-use App\Models\Testimoni;
 use App\Models\Wisata;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +26,8 @@ class WisataController extends Controller
         }
 
         $query = Wisata::with(['kategori', 'fasilitas', 'pengelola'])
-            ->withCount('pemesanans');
+            ->withCount('pemesanans')
+            ->buka();
 
         // Pencarian Kata Kunci (Nama, Lokasi, Deskripsi)
         if ($request->filled('cari')) {
@@ -44,10 +44,6 @@ class WisataController extends Controller
             $query->where('kategori_wisata_id', $request->input('kategori_id'));
         }
 
-        if ($request->boolean('hanya_buka')) {
-            $query->buka();
-        }
-
         $user = $request->user();
         if ($user && $user->hasRole('pengelola')) {
             $query->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$user->id]);
@@ -59,15 +55,34 @@ class WisataController extends Controller
 
         $query->orderBy($sort, $order);
 
-        $wisatas = $query->paginate(10)->withQueryString();
+        $wisatas = $query->get();
         $kategoris = KategoriWisata::orderBy('nama')->get();
-        $testimonis = Testimoni::with(['user', 'wisata'])->latest()->take(12)->get();
 
         if ($request->ajax()) {
             return response()->view('wisata.list', compact('wisatas'));
         }
 
-        return view('wisata.index', compact('wisatas', 'kategoris', 'testimonis', 'sort', 'order'));
+        return view('wisata.index', compact('wisatas', 'kategoris', 'sort', 'order'));
+    }
+
+    public function manage(Request $request): View
+    {
+        $query = Wisata::with(['kategori', 'fasilitas'])
+            ->withCount('pemesanans')
+            ->where('user_id', $request->user()->id)
+            ->latest();
+
+        if ($request->filled('cari')) {
+            $cari = $request->input('cari');
+            $query->where(function ($q) use ($cari) {
+                $q->where('nama', 'like', "%{$cari}%")
+                  ->orWhere('lokasi', 'like', "%{$cari}%");
+            });
+        }
+
+        $wisatas = $query->paginate(10)->withQueryString();
+
+        return view('wisata.manage', compact('wisatas'));
     }
 
     public function create(): View
@@ -132,7 +147,7 @@ class WisataController extends Controller
             $request->user()->id
         );
 
-        return redirect()->route('wisata.index')->with('success', 'Destinasi wisata berhasil ditambahkan!');
+        return redirect()->route('wisata.manage')->with('success', 'Destinasi wisata berhasil ditambahkan!');
     }
 
     public function show(Wisata $wisata): View|RedirectResponse
@@ -255,7 +270,7 @@ class WisataController extends Controller
                 ]);
         }
 
-        return redirect()->route('wisata.index')->with('success', 'Destinasi wisata berhasil diperbarui!');
+        return redirect()->route('wisata.manage')->with('success', 'Destinasi wisata berhasil diperbarui!');
     }
 
     public function destroy(Request $request, Wisata $wisata): RedirectResponse
@@ -267,7 +282,7 @@ class WisataController extends Controller
             ->update([
                 'status' => 'refund_berhasil',
                 'refund_processed_at' => Carbon::now(),
-                'alasan_refund' => 'Tiket Anda otomatis direfund (Refund Berhasil) karena destinasi wisata (' . $wisata->nama . ') telah dihapus oleh pengelola/admin.',
+                'alasan_refund' => 'Tiket Anda otomatis direfund (Refund Berhasil) karena destinasi wisata (' . $wisata->nama . ') telah dihapus oleh pengelola.',
             ]);
 
         if ($wisata->gambar && Storage::disk('public')->exists($wisata->gambar)) {
@@ -277,17 +292,14 @@ class WisataController extends Controller
         $wisata->fasilitas()->detach();
         $wisata->delete();
 
-        return redirect()->route('wisata.index')->with('success', 'Destinasi wisata berhasil dihapus dan tiket terkait otomatis diproses refund!');
+        return redirect()->route('wisata.manage')->with('success', 'Destinasi wisata berhasil dihapus dan tiket terkait otomatis diproses refund!');
     }
 
     private function authorizeOwnership(Request $request, Wisata $wisata): void
     {
         $user = $request->user();
-        if ($user->hasRole('admin')) {
-            return;
-        }
 
-        if ($wisata->user_id !== $user->id) {
+        if (! $user->hasRole('pengelola') || $wisata->user_id !== $user->id) {
             abort(403, 'Anda tidak memiliki akses untuk mengubah atau menghapus destinasi wisata milik pengelola lain.');
         }
     }

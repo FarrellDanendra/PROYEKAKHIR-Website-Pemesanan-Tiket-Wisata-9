@@ -4,17 +4,6 @@
     </x-slot>
 
     <div class="space-y-6">
-        @if (session('success'))
-            <div class="p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-xl shadow-sm">
-                <p class="text-sm font-semibold text-emerald-800">{{ session('success') }}</p>
-            </div>
-        @endif
-        @if (session('error'))
-            <div class="p-4 bg-rose-50 border-l-4 border-rose-500 rounded-xl shadow-sm">
-                <p class="text-sm font-semibold text-rose-800">{{ session('error') }}</p>
-            </div>
-        @endif
-
         <!-- Filter Pengguna -->
         <div class="rubick-card p-6">
             <form action="{{ route('admin.users.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">

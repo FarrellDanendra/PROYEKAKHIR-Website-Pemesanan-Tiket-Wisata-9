@@ -1,5 +1,9 @@
 <x-app-layout>
-    <div class="bg-gray-50 py-10 px-4 sm:px-6 lg:px-8 min-h-[calc(100vh-200px)]">
+    <x-slot name="header">
+        <span class="font-brand font-bold text-slate-800">Detail E-Tiket: {{ $pemesanan->kode_tiket }}</span>
+    </x-slot>
+
+    <div class="{{ auth()->user()->hasRole('pengelola') ? '' : 'bg-gray-50 py-10 px-4 sm:px-6 lg:px-8 min-h-[calc(100vh-200px)]' }}">
         <div class="max-w-3xl mx-auto space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -8,21 +12,11 @@
                         Detail E-Tiket: {{ $pemesanan->kode_tiket }}
                     </h2>
                 </div>
-                <a href="{{ route('pemesanan.index') }}" class="text-xs font-bold text-travela-navy hover:underline">
+                <a href="{{ auth()->user()->hasRole('wisatawan') ? route('wisatawan.dashboard') : route('pemesanan.index') }}"
+                   class="text-xs font-bold text-travela-navy hover:underline">
                     &larr; Kembali ke Daftar Pemesanan
                 </a>
             </div>
-
-            @if (session('success'))
-                <div class="p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-xl shadow-sm">
-                    <p class="text-sm font-semibold text-emerald-800">{{ session('success') }}</p>
-                </div>
-            @endif
-            @if (session('error'))
-                <div class="p-4 bg-rose-50 border-l-4 border-rose-500 rounded-xl shadow-sm">
-                    <p class="text-sm font-semibold text-rose-800">{{ session('error') }}</p>
-                </div>
-            @endif
 
             <!-- Pemberitahuan Refund Berhasil -->
             @if ($pemesanan->status === 'refund_berhasil')
@@ -44,27 +38,7 @@
                 </div>
             @endif
 
-            <!-- Batas Waktu Pembayaran (Tampil jika status pending) -->
-            @if ($pemesanan->status === 'paid')
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-        <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const qrContainer = document.getElementById('ticket-qrcode');
-            if (qrContainer && typeof QRCode !== 'undefined') {
-                new QRCode(qrContainer, {
-                    text: "{{ $pemesanan->kode_tiket }}",
-                    width: 170,
-                    height: 170,
-                    colorDark: "#13357B",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-            }
-        });
-        </script>
-    @endif
-
-    @if ($pemesanan->status === 'pending' && $pemesanan->batas_bayar)
+            @if ($pemesanan->status === 'pending' && $pemesanan->batas_bayar)
                 <div class="p-4 bg-blue-50 border-l-4 border-travela-navy rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
                     <div>
                         <p class="text-sm font-bold text-travela-navy">Menunggu Pembayaran</p>
@@ -129,7 +103,7 @@
                     </div>
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
                         <p class="text-[11px] uppercase font-bold text-gray-400 tracking-wider">Metode Pembayaran</p>
-                        <p class="font-bold text-gray-900 mt-1 uppercase">{{ str_replace('_', ' ', $pemesanan->metode_pembayaran ?? '-') }}</p>
+                        <p class="font-bold text-gray-900 mt-1">{{ $pemesanan->metode_pembayaran ?? '-' }}</p>
                     </div>
                     <div class="sm:col-span-2 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
                         <p class="text-[11px] uppercase font-bold text-gray-400 tracking-wider">Alamat</p>
@@ -180,15 +154,15 @@
                         </a>
                     @endif
 
-                    @if ($pemesanan->isRefundable() && $pemesanan->user_id === auth()->id())
+                    @if ($pemesanan->isRefundable() && $pemesanan->user_id === auth()->id() && auth()->user()->hasRole('wisatawan'))
                         <a href="{{ route('pemesanan.refund.form', $pemesanan) }}" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-full shadow transition">
                             Ajukan Refund
                         </a>
                     @endif
                 </div>
 
-                <!-- Panel Keputusan Refund (Hanya Admin & Pengelola pemilik wisata) -->
-                @hasanyrole('admin|pengelola')
+                <!-- Panel Keputusan Refund (Hanya Pengelola pemilik wisata) -->
+                @role('pengelola')
                     @if ($pemesanan->status === 'refund')
                         <div class="border-t border-gray-100 pt-5">
                             <h4 class="text-sm font-bold text-gray-900 mb-3">Tindakan Pengajuan Refund</h4>
@@ -213,7 +187,7 @@
                             </div>
                         </div>
                     @endif
-                @endhasanyrole
+                @endrole
             </div>
         </div>
     </div>

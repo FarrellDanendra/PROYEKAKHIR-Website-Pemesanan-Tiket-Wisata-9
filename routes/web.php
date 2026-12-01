@@ -5,6 +5,7 @@ use App\Http\Controllers\KategoriWisataController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PemesananController;
+use App\Http\Controllers\PenarikanDanaController;
 use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PromoTiketController;
@@ -50,7 +51,7 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
         return view('dashboard');
     })->name('dashboard');
 
-    // Dashboard & Kelola Pengguna Admin
+    // Dashboard, Kelola Pengguna, Kategori & Promo Tiket (Hanya Admin)
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', fn () => view('admin.dashboard'))->name('dashboard');
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
@@ -58,14 +59,39 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
         Route::patch('/users/{user}/toggle-block', [AdminUserController::class, 'toggleBlock'])->name('users.toggle-block');
     });
 
-    // Dashboard Pengelola
-    Route::middleware('role:pengelola')->prefix('pengelola')->name('pengelola.')->group(function () {
-        Route::get('/dashboard', fn () => view('pengelola.dashboard'))->name('dashboard');
+    // Promo Tiket & Subscriber (Hanya Admin)
+    Route::middleware('role:admin')->prefix('admin/promo')->name('admin.promo.')->group(function () {
+        Route::get('/', [PromoTiketController::class, 'index'])->name('index');
+        Route::post('/', [PromoTiketController::class, 'store'])->name('store');
+        Route::patch('/{promo}/toggle', [PromoTiketController::class, 'toggle'])->name('toggle');
+        Route::delete('/{promo}', [PromoTiketController::class, 'destroy'])->name('destroy');
+        Route::post('/send', [PromoTiketController::class, 'sendToSubscriber'])->name('send');
     });
 
-    // Dashboard Wisatawan
+    // Kategori Wisata (Hanya Admin)
+    Route::resource('kategori', KategoriWisataController::class)->middleware('role:admin');
+
+    // Dashboard & Penarikan Dana (Hanya Pengelola)
+    Route::middleware('role:pengelola')->prefix('pengelola')->name('pengelola.')->group(function () {
+        Route::get('/dashboard', fn () => view('pengelola.dashboard'))->name('dashboard');
+        Route::get('/penarikan', [PenarikanDanaController::class, 'index'])->name('penarikan.index');
+        Route::post('/penarikan', [PenarikanDanaController::class, 'store'])->name('penarikan.store');
+    });
+
+    // Kelola & CRUD Wisata (Hanya Pengelola - definisikan /wisata/create sebelum /wisata/{wisata})
+    Route::middleware('role:pengelola')->group(function () {
+        Route::get('/kelola-wisata', [WisataController::class, 'manage'])->name('wisata.manage');
+        Route::get('/wisata/create', [WisataController::class, 'create'])->name('wisata.create');
+        Route::post('/wisata', [WisataController::class, 'store'])->name('wisata.store');
+        Route::get('/wisata/{wisata}/edit', [WisataController::class, 'edit'])->name('wisata.edit');
+        Route::put('/wisata/{wisata}', [WisataController::class, 'update'])->name('wisata.update');
+        Route::patch('/wisata/{wisata}', [WisataController::class, 'update']);
+        Route::delete('/wisata/{wisata}', [WisataController::class, 'destroy'])->name('wisata.destroy');
+    });
+
+    // Dashboard Wisatawan (Halaman Pesanan Saya)
     Route::middleware('role:wisatawan')->prefix('wisatawan')->name('wisatawan.')->group(function () {
-        Route::get('/dashboard', fn () => view('wisatawan.dashboard'))->name('dashboard');
+        Route::get('/dashboard', [PemesananController::class, 'wisatawanDashboard'])->name('dashboard');
     });
 
     // Role Petugas (hanya input kode tiket, detail tiket terkonfirmasi, riwayat, profile)
@@ -81,14 +107,10 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
         Route::get('/ringkasan', fn () => view('manajemen.ringkasan'))->name('ringkasan');
     });
 
-    // Promo Tiket & Subscriber (Admin & Pengelola)
-    Route::middleware('role:admin|pengelola')->prefix('admin/promo')->name('admin.promo.')->group(function () {
-        Route::get('/', [PromoTiketController::class, 'index'])->name('index');
-        Route::post('/', [PromoTiketController::class, 'store'])->name('store');
-        Route::patch('/{promo}/toggle', [PromoTiketController::class, 'toggle'])->name('toggle');
-        Route::delete('/{promo}', [PromoTiketController::class, 'destroy'])->name('destroy');
-        Route::post('/send', [PromoTiketController::class, 'sendToSubscriber'])->name('send');
-    });
+    // Laporan Rekap (Admin & Pengelola)
+    Route::get('/laporan', [LaporanController::class, 'index'])
+        ->middleware('role:admin|pengelola')
+        ->name('laporan.index');
 
     // Testimoni Wisata (Wisatawan, Admin, Pengelola - kecuali Petugas)
     Route::post('/wisata/{wisata}/testimoni', [TestimoniController::class, 'store'])
@@ -103,38 +125,27 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
         Route::delete('/', [NotifikasiController::class, 'destroyAll'])->name('destroy-all');
     });
 
-    // CRUD Wisata (Hanya Admin & Pengelola - definisikan /create sebelum /{wisata})
-    Route::middleware('role:admin|pengelola')->group(function () {
-        Route::get('/wisata/create', [WisataController::class, 'create'])->name('wisata.create');
-        Route::post('/wisata', [WisataController::class, 'store'])->name('wisata.store');
-        Route::get('/wisata/{wisata}/edit', [WisataController::class, 'edit'])->name('wisata.edit');
-        Route::put('/wisata/{wisata}', [WisataController::class, 'update'])->name('wisata.update');
-        Route::patch('/wisata/{wisata}', [WisataController::class, 'update']);
-        Route::delete('/wisata/{wisata}', [WisataController::class, 'destroy'])->name('wisata.destroy');
-    });
-
-    // Kategori & Laporan (Hanya Admin & Pengelola)
-    Route::resource('kategori', KategoriWisataController::class)->middleware('role:admin|pengelola');
-    Route::get('/laporan', [LaporanController::class, 'index'])
-        ->middleware('role:admin|pengelola')
-        ->name('laporan.index');
-
-    // Modul Pemesanan, Pembayaran, Invoice PDF, & Refund (Admin, Pengelola, Wisatawan)
-    Route::middleware('role:admin|pengelola|wisatawan')->group(function () {
-        Route::get('/pemesanan', [PemesananController::class, 'index'])->name('pemesanan.index');
+    // Pemesanan Tiket, Pembayaran & Pengajuan Refund (Hanya Wisatawan)
+    Route::middleware('role:wisatawan')->group(function () {
         Route::get('/pemesanan/pembayaran', [PemesananController::class, 'checkout'])->name('pemesanan.checkout');
         Route::post('/pemesanan/pembayaran', [PemesananController::class, 'processCheckout'])->name('pemesanan.checkout.process');
         Route::get('/pemesanan/{pemesanan}/bayar', [PemesananController::class, 'payPending'])->name('pemesanan.pay');
         Route::post('/pemesanan/{pemesanan}/bayar', [PemesananController::class, 'processPending'])->name('pemesanan.pay.process');
-        Route::get('/pemesanan/{pemesanan}/invoice', [PemesananController::class, 'invoice'])->name('pemesanan.invoice');
         Route::get('/pemesanan/{pemesanan}/refund', [PemesananController::class, 'refundForm'])->name('pemesanan.refund.form');
         Route::post('/pemesanan/{pemesanan}/refund', [PemesananController::class, 'refundStore'])->name('pemesanan.refund.store');
-        Route::patch('/pemesanan/{pemesanan}/refund-decision', [PemesananController::class, 'refundDecision'])
-            ->middleware('role:admin|pengelola')
-            ->name('pemesanan.refund.decision');
+    });
+
+    // Pengelolaan Data Pemesanan (Hanya Pengelola untuk wisatanya sendiri; Wisatawan dapat melihat detail & invoice miliknya)
+    Route::middleware('role:pengelola|wisatawan')->group(function () {
+        Route::get('/pemesanan', [PemesananController::class, 'index'])->name('pemesanan.index');
+        Route::get('/pemesanan/{pemesanan}/invoice', [PemesananController::class, 'invoice'])->name('pemesanan.invoice');
         Route::get('/pemesanan/{pemesanan}', [PemesananController::class, 'show'])->name('pemesanan.show');
+    });
+
+    Route::middleware('role:pengelola')->group(function () {
+        Route::patch('/pemesanan/{pemesanan}/refund-decision', [PemesananController::class, 'refundDecision'])
+            ->name('pemesanan.refund.decision');
         Route::delete('/pemesanan/{pemesanan}', [PemesananController::class, 'destroy'])
-            ->middleware('role:admin|pengelola')
             ->name('pemesanan.destroy');
     });
 

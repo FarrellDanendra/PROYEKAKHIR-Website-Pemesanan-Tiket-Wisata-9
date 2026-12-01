@@ -12,7 +12,45 @@ body {
 	flex-direction: column;
 	font-family: 'Montserrat', sans-serif;
 	min-height: 100vh;
-	margin: -20px 0 50px;
+	margin: 0;
+	padding: 24px 16px;
+}
+
+.auth-top-bar {
+	width: 768px;
+	max-width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 14px;
+}
+
+.back-home-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 16px;
+	border-radius: 9999px;
+	background-color: #ffffff;
+	color: #13357B;
+	font-size: 12px;
+	font-weight: 700;
+	border: 1px solid #dbeafe;
+	box-shadow: 0 2px 8px rgba(19, 53, 123, 0.08);
+	margin: 0;
+	transition: all 0.2s ease;
+}
+
+.back-home-btn:hover {
+	background-color: #13357B;
+	color: #ffffff;
+}
+
+.auth-brand-label {
+	font-size: 16px;
+	font-weight: 800;
+	color: #13357B;
+	letter-spacing: -0.02em;
 }
 
 h1 {

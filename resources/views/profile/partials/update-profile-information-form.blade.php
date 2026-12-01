@@ -1,11 +1,11 @@
 <section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Profile Information') }}
+    <header class="pb-4 border-b border-slate-100">
+        <h2 class="font-brand text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i class="fas fa-user-edit text-[#13357B]"></i>
+            <span>Informasi Profil Saya</span>
         </h2>
-
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __("Update your account's profile information and email address.") }}
+        <p class="mt-1 text-xs text-slate-500">
+            Perbarui nama lengkap, alamat email (@gmail.com), nomor telepon aktif, dan alamat Anda.
         </p>
     </header>
 
@@ -13,67 +13,98 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" class="mt-5 space-y-4">
         @csrf
         @method('patch')
 
         <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
-            <x-input-error class="mt-2" :messages="$errors->get('name')" />
+            <label for="name" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Nama Lengkap <span class="text-red-500">*</span>
+            </label>
+            <input id="name" name="name" type="text" required autofocus autocomplete="name"
+                   value="{{ old('name', $user->name) }}"
+                   class="mt-1.5 block w-full rounded-xl border-slate-300 bg-white text-slate-800 text-sm shadow-sm focus:border-[#13357B] focus:ring-[#13357B]" />
+            <x-input-error class="mt-1.5" :messages="$errors->get('name')" />
         </div>
 
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
-            <x-input-error class="mt-2" :messages="$errors->get('email')" />
+            <label for="email" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Alamat Email (@gmail.com) <span class="text-red-500">*</span>
+            </label>
+            <input id="email" name="email" type="email" required autocomplete="username"
+                   pattern="[a-zA-Z0-9._%+-]+@gmail\.com"
+                   title="Email wajib menggunakan domain @gmail.com (contoh: pengguna@gmail.com)."
+                   value="{{ old('email', $user->email) }}"
+                   class="mt-1.5 block w-full rounded-xl border-slate-300 bg-white text-slate-800 text-sm shadow-sm focus:border-[#13357B] focus:ring-[#13357B]" />
+            <x-input-error class="mt-1.5" :messages="$errors->get('email')" />
 
             @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
-                <div>
-                    <p class="text-sm mt-2 text-gray-800">
-                        {{ __('Your email address is unverified.') }}
-
-                        <button form="send-verification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                            {{ __('Click here to re-send the verification email.') }}
+                <div class="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
+                    <p class="text-xs text-amber-800">
+                        Alamat email Anda belum terverifikasi.
+                        <button form="send-verification" class="underline font-bold text-[#13357B] hover:text-blue-900 ml-1">
+                            Kirim ulang email verifikasi
                         </button>
                     </p>
-
-                    @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-600">
-                            {{ __('A new verification link has been sent to your email address.') }}
-                        </p>
-                    @endif
                 </div>
             @endif
         </div>
 
         <div>
-            <x-input-label for="no_telepon" :value="__('Nomor Telepon (12-13 digit)')" />
-            <x-text-input id="no_telepon" name="no_telepon" type="text" minlength="12" maxlength="13" pattern="[0-9]{12,13}"
-                          oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 13);"
-                          class="mt-1 block w-full" :value="old('no_telepon', $user->no_telepon)" placeholder="Contoh: 081234567890" />
-            <x-input-error class="mt-2" :messages="$errors->get('no_telepon')" />
+            <label for="no_telepon" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Nomor Telepon (12-13 digit)
+            </label>
+            <input id="no_telepon" name="no_telepon" type="text"
+                   minlength="12" maxlength="13"
+                   pattern="(08[1-9][0-9]{9,10}|628[1-9][0-9]{8,9})"
+                   title="Nomor telepon harus 12-13 digit angka valid (contoh: 081234567890) dan bukan angka berulang."
+                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 13);"
+                   value="{{ old('no_telepon', $user->no_telepon) }}"
+                   placeholder="Contoh: 081234567890"
+                   class="mt-1.5 block w-full rounded-xl border-slate-300 bg-white text-slate-800 text-sm shadow-sm focus:border-[#13357B] focus:ring-[#13357B]" />
+            <p class="mt-1 text-[11px] text-slate-400">Gunakan nomor HP aktif (bukan angka berulang seperti 1111111111111).</p>
+            <x-input-error class="mt-1.5" :messages="$errors->get('no_telepon')" />
         </div>
 
         <div>
-            <x-input-label for="alamat" :value="__('Alamat Lengkap')" />
+            <label for="alamat" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                Alamat Lengkap
+            </label>
             <textarea id="alamat" name="alamat" rows="3" placeholder="Masukkan alamat lengkap Anda..."
-                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">{{ old('alamat', $user->alamat) }}</textarea>
-            <x-input-error class="mt-2" :messages="$errors->get('alamat')" />
+                      class="mt-1.5 block w-full rounded-xl border-slate-300 bg-white text-slate-800 text-sm shadow-sm focus:border-[#13357B] focus:ring-[#13357B]">{{ old('alamat', $user->alamat) }}</textarea>
+            <x-input-error class="mt-1.5" :messages="$errors->get('alamat')" />
         </div>
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
-
-            @if (session('status') === 'profile-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600"
-                >{{ __('Saved.') }}</p>
-            @endif
+        <div class="pt-3 flex items-center gap-4">
+            <button type="submit"
+                    class="px-6 py-2.5 bg-[#13357B] hover:bg-blue-900 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow transition">
+                Simpan Perubahan
+            </button>
         </div>
     </form>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const phoneInput = document.getElementById('no_telepon');
+        if (phoneInput) {
+            const validatePhone = () => {
+                const val = phoneInput.value.trim();
+                if (!val) {
+                    phoneInput.setCustomValidity('');
+                    return;
+                }
+                const uniqueCount = new Set(val.split('')).size;
+                const asc = '01234567890123456789';
+                const desc = '98765432109876543210';
+                if (uniqueCount < 4 || /(\d)\1{5,}/.test(val) || asc.includes(val) || desc.includes(val)) {
+                    phoneInput.setCustomValidity('Nomor telepon tidak boleh berupa angka berulang atau deret tidak wajar.');
+                } else {
+                    phoneInput.setCustomValidity('');
+                }
+            };
+            phoneInput.addEventListener('input', validatePhone);
+            validatePhone();
+        }
+    });
+    </script>
 </section>
