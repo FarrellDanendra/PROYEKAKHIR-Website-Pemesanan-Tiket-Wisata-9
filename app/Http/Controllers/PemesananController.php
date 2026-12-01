@@ -11,10 +11,15 @@ use App\Rules\ValidPersonName;
 use App\Rules\ValidPhoneNumber;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use chillerlan\QRCode\Common\EccLevel;
+use chillerlan\QRCode\Output\QRGdImagePNG;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -101,7 +106,7 @@ class PemesananController extends Controller
         }
     }
 
-    public function checkout(Request $request): View|RedirectResponse
+    public function checkout(Request $request): Response|RedirectResponse
     {
         $request->validate([
             'wisata_id' => ['required', 'exists:wisatas,id'],
@@ -119,13 +124,38 @@ class PemesananController extends Controller
         $jumlahTiket = (int) $request->query('jumlah_tiket', 1);
         $totalHarga = $wisata->harga_tiket * $jumlahTiket;
         $pemesanan = null;
+        $checkoutToken = (string) Str::uuid();
 
-        return view('pemesanan.pembayaran', compact('wisata', 'tanggalKunjungan', 'jumlahTiket', 'totalHarga', 'pemesanan'));
+        return response()
+            ->view('pemesanan.pembayaran', compact('wisata', 'tanggalKunjungan', 'jumlahTiket', 'totalHarga', 'pemesanan', 'checkoutToken'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function processCheckout(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $checkoutToken = trim((string) $request->input('checkout_token', ''));
+
+        if ($checkoutToken !== '') {
+            $existingOrder = Pemesanan::where('checkout_token', $checkoutToken)->first();
+            if ($existingOrder) {
+                return back()
+                    ->withErrors([
+                        'checkout_token' => "Pesanan untuk formulir ini sudah tercatat ({$existingOrder->kode_tiket}). Silakan cek halaman Dashboard Anda untuk menghindari pemesanan ganda.",
+                    ])
+                    ->with('error', "Pesanan {$existingOrder->kode_tiket} sudah tercatat. Anda tidak dapat mengirim ulang formulir yang sama.")
+                    ->withInput();
+            }
+        }
+
+        $wisata = Wisata::findOrFail($request->input('wisata_id'));
+        $isBayarNanti = in_array($request->input('action'), ['kembali', 'bayar_nanti'], true);
+
+        $allowedMethods = collect($wisata->daftarMetodePembayaran())
+            ->map(fn ($m) => trim($m['nama']) . ' (' . trim($m['nomor']) . ')')
+            ->all();
+
+        $rules = [
+            'checkout_token' => ['required', 'string', 'max:64'],
             'wisata_id' => ['required', 'exists:wisatas,id'],
             'tanggal_kunjungan' => ['required', 'date', 'after_or_equal:today'],
             'jumlah_tiket' => ['required', 'integer', 'between:1,20'],
@@ -134,17 +164,52 @@ class PemesananController extends Controller
             'no_telepon' => ['required', new ValidPhoneNumber()],
             'alamat' => ['required', 'string', 'max:500'],
             'kode_promo' => ['nullable', 'string', 'max:50'],
-        ], [
+        ];
+
+        if (! $isBayarNanti) {
+            $rules['metode_pembayaran'] = ['required', 'string', 'max:255', Rule::in($allowedMethods)];
+            $rules['bukti_pembayaran'] = ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'];
+        } else {
+            $rules['metode_pembayaran'] = ['nullable', 'string', 'max:255'];
+            $rules['bukti_pembayaran'] = ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'];
+        }
+
+        $validated = $request->validate($rules, [
             'nama_pemesan.required' => 'Nama pemesan wajib diisi.',
             'email_pemesan.required' => 'Email pemesan wajib diisi.',
             'email_pemesan.email' => 'Format email tidak valid.',
             'no_telepon.required' => 'Nomor telepon wajib diisi.',
+            'metode_pembayaran.required' => 'Silakan pilih salah satu metode pembayaran yang tersedia.',
+            'metode_pembayaran.in' => 'Metode pembayaran yang dipilih tidak valid untuk destinasi ini.',
+            'bukti_pembayaran.required' => 'Foto bukti pembayaran wajib diunggah untuk melakukan pembayaran sekarang.',
+            'bukti_pembayaran.image' => 'Bukti pembayaran harus berupa file gambar.',
+            'bukti_pembayaran.mimes' => 'Bukti pembayaran harus berformat jpeg, png, jpg, atau webp.',
+            'bukti_pembayaran.max' => 'Ukuran foto bukti pembayaran maksimal 2 MB.',
         ]);
-
-        $wisata = Wisata::findOrFail($validated['wisata_id']);
 
         if ($wisata->isTutupPadaTanggal($validated['tanggal_kunjungan'])) {
             return redirect()->route('wisata.show', $wisata)->with('error', 'Destinasi wisata tutup pada tanggal tersebut.');
+        }
+
+        // Cek lagi apakah wisatawan sudah memiliki pesanan aktif pending/proses yang identik (mencegah klik back berulang)
+        $duplicateActive = Pemesanan::where('user_id', $request->user()->id)
+            ->where('wisata_id', $wisata->id)
+            ->whereDate('tanggal_kunjungan', $validated['tanggal_kunjungan'])
+            ->whereIn('status', ['pending', 'proses'])
+            ->where(function ($q) {
+                $q->where('status', 'proses')
+                  ->orWhereNull('batas_bayar')
+                  ->orWhere('batas_bayar', '>', Carbon::now());
+            })
+            ->first();
+
+        if ($duplicateActive) {
+            return back()
+                ->withErrors([
+                    'checkout_token' => "Anda masih memiliki pesanan aktif ({$duplicateActive->kode_tiket}) dengan status {$duplicateActive->status} untuk destinasi dan tanggal kunjungan ini. Silakan kelola atau lanjutkan pembayarannya di Dashboard Anda.",
+                ])
+                ->with('error', "Pesanan {$duplicateActive->kode_tiket} untuk destinasi & tanggal tersebut sudah ada di Dashboard Anda.")
+                ->withInput();
         }
 
         $subtotal = $wisata->harga_tiket * $validated['jumlah_tiket'];
@@ -161,43 +226,93 @@ class PemesananController extends Controller
             $kodePromo = $promo->kode;
         }
 
-        $pemesanan = new Pemesanan([
-            'kode_tiket' => 'TKT-' . strtoupper(Str::random(8)),
-            'wisata_id' => $wisata->id,
-            'nama_pemesan' => trim($validated['nama_pemesan']),
-            'email_pemesan' => strtolower(trim($validated['email_pemesan'])),
-            'no_telepon' => trim($validated['no_telepon']),
-            'alamat' => trim($validated['alamat']),
-            'metode_pembayaran' => null,
-            'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
-            'jumlah_tiket' => $validated['jumlah_tiket'],
-            'total_harga' => max(0, $subtotal - $diskon),
-            'kode_promo' => $kodePromo,
-            'diskon' => $diskon,
-            'status' => 'pending',
-            'batas_bayar' => Carbon::now()->addMinutes(5),
-        ]);
-        $pemesanan->user_id = $request->user()->id;
-        $pemesanan->save();
+        $buktiPath = null;
+        if (! $isBayarNanti && $request->hasFile('bukti_pembayaran')) {
+            $buktiPath = $request->file('bukti_pembayaran')->store('bukti-pembayaran', 'public');
+        }
 
-        // Simpan pembaruan nomor telepon & alamat ke data pengguna
-        $request->user()->update([
-            'no_telepon' => trim($validated['no_telepon']),
-            'alamat' => trim($validated['alamat']),
-        ]);
+        $pemesanan = DB::transaction(function () use ($request, $validated, $wisata, $subtotal, $diskon, $kodePromo, $isBayarNanti, $buktiPath) {
+            $existing = Pemesanan::where('checkout_token', $validated['checkout_token'])->lockForUpdate()->first();
+            if ($existing) {
+                return null;
+            }
+
+            $order = new Pemesanan([
+                'kode_tiket' => 'TKT-' . strtoupper(Str::random(8)),
+                'checkout_token' => $validated['checkout_token'],
+                'wisata_id' => $wisata->id,
+                'nama_pemesan' => trim($validated['nama_pemesan']),
+                'email_pemesan' => strtolower(trim($validated['email_pemesan'])),
+                'no_telepon' => trim($validated['no_telepon']),
+                'alamat' => trim($validated['alamat']),
+                'metode_pembayaran' => $isBayarNanti ? null : $validated['metode_pembayaran'],
+                'bukti_pembayaran' => $buktiPath,
+                'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
+                'jumlah_tiket' => $validated['jumlah_tiket'],
+                'total_harga' => max(0, $subtotal - $diskon),
+                'kode_promo' => $kodePromo,
+                'diskon' => $diskon,
+                'status' => $isBayarNanti ? 'pending' : 'proses',
+                'batas_bayar' => $isBayarNanti ? Carbon::now()->addMinutes(5) : null,
+                'paid_at' => null,
+            ]);
+            $order->user_id = $request->user()->id;
+            $order->save();
+
+            $request->user()->update([
+                'no_telepon' => trim($validated['no_telepon']),
+                'alamat' => trim($validated['alamat']),
+            ]);
+
+            return $order;
+        });
+
+        if (! $pemesanan) {
+            if ($buktiPath && Storage::disk('public')->exists($buktiPath)) {
+                Storage::disk('public')->delete($buktiPath);
+            }
+
+            return back()
+                ->withErrors(['checkout_token' => 'Pesanan untuk formulir ini sudah tercatat sebelumnya.'])
+                ->with('error', 'Pesanan untuk formulir ini sudah tercatat sebelumnya.');
+        }
+
+        if ($isBayarNanti) {
+            Notifikasi::kirim(
+                $request->user()->id,
+                'Pembayaran Pending',
+                "Pesanan {$pemesanan->kode_tiket} untuk {$wisata->nama} berstatus pending. Pilih metode dan unggah bukti pembayaran sebelum batas waktu 5 menit habis.",
+                route('pemesanan.pay', $pemesanan),
+                'status_tiket'
+            );
+
+            return redirect()->route('wisatawan.dashboard')
+                ->with('info', "Pemesanan {$pemesanan->kode_tiket} disimpan sebagai pending. Selesaikan pembayaran dalam 5 menit.");
+        }
 
         Notifikasi::kirim(
             $request->user()->id,
-            'Pembayaran Pending',
-            "Pesanan {$pemesanan->kode_tiket} untuk {$wisata->nama} berstatus pending. Pilih metode pembayaran sebelum batas waktu 5 menit habis.",
-            route('pemesanan.pay', $pemesanan),
+            'Pembayaran Sedang Diproses',
+            "Bukti pembayaran tiket {$pemesanan->kode_tiket} untuk {$wisata->nama} telah dikirim dan sedang menunggu persetujuan pengelola.",
+            route('pemesanan.show', $pemesanan),
             'status_tiket'
         );
 
-        return redirect()->route('pemesanan.pay', $pemesanan);
+        if ($wisata->user_id) {
+            Notifikasi::kirim(
+                $wisata->user_id,
+                'Pembayaran Menunggu Verifikasi',
+                "Wisatawan telah mengunggah bukti pembayaran untuk tiket {$pemesanan->kode_tiket} ({$wisata->nama}).",
+                route('pemesanan.index'),
+                'pembayaran_masuk'
+            );
+        }
+
+        return redirect()->route('wisatawan.dashboard')
+            ->with('success', "Pemesanan {$pemesanan->kode_tiket} berhasil dikirim! Status saat ini: Proses (menunggu persetujuan pengelola).");
     }
 
-    public function payPending(Request $request, Pemesanan $pemesanan): View|RedirectResponse
+    public function payPending(Request $request, Pemesanan $pemesanan): Response|RedirectResponse
     {
         Pemesanan::syncExpiredStatuses();
         $pemesanan->refresh();
@@ -214,8 +329,11 @@ class PemesananController extends Controller
         $tanggalKunjungan = $pemesanan->tanggal_kunjungan->toDateString();
         $jumlahTiket = $pemesanan->jumlah_tiket;
         $totalHarga = $pemesanan->total_harga;
+        $checkoutToken = null;
 
-        return view('pemesanan.pembayaran', compact('wisata', 'tanggalKunjungan', 'jumlahTiket', 'totalHarga', 'pemesanan'));
+        return response()
+            ->view('pemesanan.pembayaran', compact('wisata', 'tanggalKunjungan', 'jumlahTiket', 'totalHarga', 'pemesanan', 'checkoutToken'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function processPending(Request $request, Pemesanan $pemesanan): RedirectResponse
@@ -228,7 +346,7 @@ class PemesananController extends Controller
         }
 
         if (! $pemesanan->isPendingActive()) {
-            return redirect()->route('wisatawan.dashboard')->with('error', 'Batas waktu pembayaran 5 menit telah habis atau pesanan sudah dibayar.');
+            return redirect()->route('wisatawan.dashboard')->with('error', 'Batas waktu pembayaran 5 menit telah habis atau pesanan sudah diproses.');
         }
 
         if (in_array($request->input('action'), ['kembali', 'bayar_nanti'], true)) {
@@ -243,36 +361,45 @@ class PemesananController extends Controller
 
         $validated = $request->validate([
             'metode_pembayaran' => ['required', 'string', 'max:255', Rule::in($allowedMethods)],
+            'bukti_pembayaran' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
             'metode_pembayaran.required' => 'Silakan pilih salah satu metode pembayaran yang tersedia.',
             'metode_pembayaran.in' => 'Metode pembayaran yang dipilih tidak valid untuk destinasi ini.',
+            'bukti_pembayaran.required' => 'Foto bukti pembayaran wajib diunggah.',
+            'bukti_pembayaran.image' => 'Bukti pembayaran harus berupa file gambar.',
+            'bukti_pembayaran.mimes' => 'Bukti pembayaran harus berformat jpeg, png, jpg, atau webp.',
+            'bukti_pembayaran.max' => 'Ukuran foto bukti pembayaran maksimal 2 MB.',
         ]);
 
-        $berhasil = DB::transaction(function () use ($pemesanan, $validated) {
+        $buktiPath = $request->file('bukti_pembayaran')->store('bukti-pembayaran', 'public');
+
+        $berhasil = DB::transaction(function () use ($pemesanan, $validated, $buktiPath) {
             $lockedPemesanan = Pemesanan::where('id', $pemesanan->id)->lockForUpdate()->firstOrFail();
 
             if (! $lockedPemesanan->isPendingActive()) {
                 return false;
             }
 
+            if ($lockedPemesanan->bukti_pembayaran && Storage::disk('public')->exists($lockedPemesanan->bukti_pembayaran)) {
+                Storage::disk('public')->delete($lockedPemesanan->bukti_pembayaran);
+            }
+
             $lockedPemesanan->update([
                 'metode_pembayaran' => $validated['metode_pembayaran'],
-                'status' => 'paid',
+                'bukti_pembayaran' => $buktiPath,
+                'status' => 'proses',
                 'batas_bayar' => null,
-                'paid_at' => Carbon::now(),
+                'paid_at' => null,
             ]);
-
-            if ($lockedPemesanan->kode_promo) {
-                $promo = PromoTiket::where('kode', $lockedPemesanan->kode_promo)->lockForUpdate()->first();
-                if ($promo && $promo->tipe_promo === 'sekali_pakai') {
-                    $promo->update(['sudah_digunakan' => true]);
-                }
-            }
 
             return true;
         });
 
         if (! $berhasil) {
+            if (Storage::disk('public')->exists($buktiPath)) {
+                Storage::disk('public')->delete($buktiPath);
+            }
+
             return redirect()->route('wisatawan.dashboard')->with('error', 'Pembayaran tidak dapat diproses karena status pesanan telah berubah.');
         }
 
@@ -280,13 +407,103 @@ class PemesananController extends Controller
 
         Notifikasi::kirim(
             $pemesanan->user_id,
-            'Pembayaran Berhasil (Paid)',
-            "Pembayaran tiket {$pemesanan->kode_tiket} untuk " . ($pemesanan->wisata->nama ?? 'destinasi') . " berhasil dilunasi.",
+            'Pembayaran Sedang Diproses',
+            "Bukti pembayaran tiket {$pemesanan->kode_tiket} untuk " . ($pemesanan->wisata->nama ?? 'destinasi') . " telah diunggah dan menunggu persetujuan pengelola.",
             route('pemesanan.show', $pemesanan),
             'status_tiket'
         );
 
-        return redirect()->route('wisatawan.dashboard')->with('success', 'Pembayaran tiket ' . $pemesanan->kode_tiket . ' berhasil!');
+        if ($pemesanan->wisata && $pemesanan->wisata->user_id) {
+            Notifikasi::kirim(
+                $pemesanan->wisata->user_id,
+                'Pembayaran Menunggu Verifikasi',
+                "Wisatawan telah mengunggah bukti pembayaran untuk tiket {$pemesanan->kode_tiket} ({$pemesanan->wisata->nama}).",
+                route('pemesanan.index'),
+                'pembayaran_masuk'
+            );
+        }
+
+        return redirect()->route('wisatawan.dashboard')
+            ->with('success', 'Bukti pembayaran tiket ' . $pemesanan->kode_tiket . ' berhasil dikirim! Status sekarang: Proses.');
+    }
+
+    public function paymentDecision(Request $request, Pemesanan $pemesanan): RedirectResponse
+    {
+        $this->authorizeAccess($request, $pemesanan);
+
+        if (! $request->user()->hasRole('pengelola')) {
+            abort(403, 'Hanya pengelola pemilik wisata yang dapat memverifikasi pembayaran.');
+        }
+
+        $validated = $request->validate([
+            'decision' => ['required', 'in:setujui,tolak'],
+        ]);
+
+        $result = DB::transaction(function () use ($pemesanan, $validated) {
+            $locked = Pemesanan::with('wisata')->where('id', $pemesanan->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== 'proses') {
+                return ['ok' => false];
+            }
+
+            if ($validated['decision'] === 'setujui') {
+                $locked->update([
+                    'status' => 'paid',
+                    'paid_at' => Carbon::now(),
+                    'batas_bayar' => null,
+                ]);
+
+                if ($locked->kode_promo) {
+                    $promo = PromoTiket::where('kode', $locked->kode_promo)->lockForUpdate()->first();
+                    if ($promo && $promo->tipe_promo === 'sekali_pakai') {
+                        $promo->update(['sudah_digunakan' => true]);
+                    }
+                }
+
+                return ['ok' => true, 'decision' => 'setujui', 'order' => $locked];
+            }
+
+            if ($locked->bukti_pembayaran && Storage::disk('public')->exists($locked->bukti_pembayaran)) {
+                Storage::disk('public')->delete($locked->bukti_pembayaran);
+            }
+
+            $locked->update([
+                'status' => 'pending',
+                'bukti_pembayaran' => null,
+                'batas_bayar' => Carbon::now()->addMinutes(5),
+                'paid_at' => null,
+            ]);
+
+            return ['ok' => true, 'decision' => 'tolak', 'order' => $locked];
+        });
+
+        if (! $result['ok']) {
+            return back()->with('error', 'Pemesanan ini tidak berstatus proses.');
+        }
+
+        $order = $result['order'];
+
+        if ($result['decision'] === 'setujui') {
+            Notifikasi::kirim(
+                $order->user_id,
+                'Pembayaran Disetujui (Paid)',
+                "Pembayaran tiket {$order->kode_tiket} untuk " . ($order->wisata->nama ?? 'destinasi') . " telah disetujui pengelola. E-Ticket dan QR Code Anda sudah aktif.",
+                route('pemesanan.show', $order),
+                'status_tiket'
+            );
+
+            return back()->with('success', "Pembayaran tiket {$order->kode_tiket} disetujui! Status berubah menjadi Paid.");
+        }
+
+        Notifikasi::kirim(
+            $order->user_id,
+            'Pembayaran Ditolak',
+            "Bukti pembayaran tiket {$order->kode_tiket} ditolak oleh pengelola. Silakan pilih metode dan unggah ulang bukti pembayaran dalam waktu 5 menit.",
+            route('pemesanan.pay', $order),
+            'status_tiket'
+        );
+
+        return back()->with('info', "Pembayaran tiket {$order->kode_tiket} ditolak. Status kembali ke Pending dengan batas waktu 5 menit.");
     }
 
     public function show(Request $request, Pemesanan $pemesanan): View
@@ -307,11 +524,30 @@ class PemesananController extends Controller
 
         if (! in_array($pemesanan->status, ['paid', 'sudah_digunakan'], true)) {
             $redirectRoute = $request->user()->hasRole('wisatawan') ? 'wisatawan.dashboard' : 'pemesanan.index';
-            return redirect()->route($redirectRoute)->with('error', 'Invoice hanya tersedia untuk tiket yang sudah dibayar.');
+            return redirect()->route($redirectRoute)->with('error', 'Invoice hanya tersedia untuk tiket yang sudah dibayar (Paid).');
         }
 
         $pemesanan->load(['wisata.kategori', 'user']);
-        $pdf = Pdf::loadView('pemesanan.invoice', compact('pemesanan'));
+
+        $qrCodeDataUri = null;
+        if ($pemesanan->status === 'paid') {
+            $options = new QROptions([
+                'outputInterface' => QRGdImagePNG::class,
+                'eccLevel' => EccLevel::M,
+                'scale' => 6,
+                'outputBase64' => true,
+            ]);
+            $qrCodeDataUri = (new QRCode($options))->render($pemesanan->kode_tiket);
+        }
+
+        $buktiPembayaranDataUri = null;
+        if ($pemesanan->bukti_pembayaran && Storage::disk('public')->exists($pemesanan->bukti_pembayaran)) {
+            $fullPath = Storage::disk('public')->path($pemesanan->bukti_pembayaran);
+            $mime = mime_content_type($fullPath) ?: 'image/jpeg';
+            $buktiPembayaranDataUri = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($fullPath));
+        }
+
+        $pdf = Pdf::loadView('pemesanan.invoice', compact('pemesanan', 'qrCodeDataUri', 'buktiPembayaranDataUri'));
 
         return $pdf->download('invoice-' . $pemesanan->kode_tiket . '.pdf');
     }

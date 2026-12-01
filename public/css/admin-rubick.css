@@ -7,6 +7,11 @@
 .rubick-sidebar {
     width: 245px;
     background-color: #1C3FAA;
+    transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1), padding 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.rubick-sidebar.rubick-sidebar-collapsed {
+    width: 76px;
 }
 
 .rubick-sidebar-scroll {
@@ -41,6 +46,14 @@
     font-size: 0.875rem;
     font-weight: 500;
     transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.rubick-sidebar-collapsed .rubick-menu-item {
+    justify-content: center;
+    padding: 12px;
+    margin-right: 0;
+    border-radius: 14px;
 }
 
 .rubick-menu-item:hover:not(.rubick-menu-active) {
@@ -58,6 +71,12 @@
     margin-right: -16px;
     padding-right: 28px;
     box-shadow: -4px 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.rubick-sidebar-collapsed .rubick-menu-active {
+    border-radius: 14px;
+    margin-right: 0;
+    padding-right: 12px;
 }
 
 .rubick-content {

@@ -89,8 +89,8 @@ class PromoTiketController extends Controller
             return back()->with('error', "Email {$subscriber->email} belum terdaftar sebagai akun pengguna sehingga notifikasi belum dapat dikirim.");
         }
 
-        if ($targetUser->hasRole('petugas')) {
-            return back()->with('error', 'Akun petugas tidak menerima notifikasi promo.');
+        if (! $targetUser->hasRole('wisatawan')) {
+            return back()->with('error', 'Promo tiket hanya dapat dikirimkan ke akun Wisatawan.');
         }
 
         $targetWisataLabel = $promo->wisata ? $promo->wisata->nama : 'Semua Destinasi Wisata';
@@ -120,6 +120,10 @@ class PromoTiketController extends Controller
 
         if (! $user) {
             return redirect()->route('login')->with('error', 'Silakan masuk akun terlebih dahulu untuk berlangganan info promo.');
+        }
+
+        if (! $user->hasRole('wisatawan')) {
+            return redirect()->to($newsletterUrl)->with('error', 'Fitur langganan promo hanya tersedia untuk akun Wisatawan.');
         }
 
         $validator = Validator::make($request->all(), [

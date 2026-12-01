@@ -6,10 +6,14 @@ use App\Models\KategoriWisata;
 use App\Models\Notifikasi;
 use App\Models\Pemesanan;
 use App\Models\PenarikanDana;
+use App\Models\PromoTiket;
+use App\Models\Subscriber;
 use App\Models\User;
 use App\Models\Wisata;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -96,11 +100,15 @@ class RevisiFiturTest extends TestCase
 
     public function test_bca_payment_succeeds_without_truncation_error(): void
     {
+        Storage::fake('public');
+
         $pengelola = $this->createUserWithRole('pengelola');
         $wisatawan = $this->createUserWithRole('wisatawan');
         $wisata = $this->createWisata($pengelola, ['harga_tiket' => 100000]);
 
+        $bcaValue = 'Transfer Bank (BCA) (Rek: 123-456-7890 a/n Pengelola)';
         $checkout = $this->actingAs($wisatawan)->post(route('pemesanan.checkout.process'), [
+            'checkout_token' => (string) Str::uuid(),
             'wisata_id' => $wisata->id,
             'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
             'jumlah_tiket' => 2,
@@ -108,21 +116,30 @@ class RevisiFiturTest extends TestCase
             'email_pemesan' => 'wisatawan.valid@gmail.com',
             'no_telepon' => '081234567890',
             'alamat' => 'Jl. Kaliurang Km 5',
-        ]);
-
-        $pemesanan = Pemesanan::firstOrFail();
-        $checkout->assertRedirect(route('pemesanan.pay', $pemesanan));
-
-        $bcaValue = 'Transfer Bank (BCA) (Rek: 123-456-7890 a/n Pengelola)';
-        $payResponse = $this->actingAs($wisatawan)->post(route('pemesanan.pay.process', $pemesanan), [
             'action' => 'bayar',
             'metode_pembayaran' => $bcaValue,
+            'bukti_pembayaran' => UploadedFile::fake()->image('bukti-bca.jpg'),
         ]);
 
-        $payResponse->assertRedirect(route('wisatawan.dashboard'));
+        $checkout->assertRedirect(route('wisatawan.dashboard'));
+        $pemesanan = Pemesanan::firstOrFail();
+        $this->assertSame('proses', $pemesanan->status);
+        $this->assertSame($bcaValue, $pemesanan->metode_pembayaran);
+        $this->assertNotNull($pemesanan->bukti_pembayaran);
+        Storage::disk('public')->assertExists($pemesanan->bukti_pembayaran);
+
+        // Pengelola menyetujui pembayaran -> status menjadi paid & invoice PDF + QR dapat diunduh
+        $approve = $this->actingAs($pengelola)->patch(route('pemesanan.payment.decision', $pemesanan), [
+            'decision' => 'setujui',
+        ]);
+        $approve->assertRedirect();
         $pemesanan->refresh();
         $this->assertSame('paid', $pemesanan->status);
-        $this->assertSame($bcaValue, $pemesanan->metode_pembayaran);
+        $this->assertNotNull($pemesanan->paid_at);
+
+        $invoiceResp = $this->actingAs($wisatawan)->get(route('pemesanan.invoice', $pemesanan));
+        $invoiceResp->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $invoiceResp->headers->get('content-type'));
     }
 
     public function test_wisata_dates_must_be_today_or_later(): void
@@ -305,9 +322,19 @@ class RevisiFiturTest extends TestCase
             $this->createWisata($pengelola, ['nama' => "Destinasi Uji {$i}", 'status_buka' => true]);
         }
 
+        // Tamu melihat Login, Register, Langganan tanpa slogan topbar lama
+        $guestHome = $this->get(route('wisata.index'));
+        $guestHome->assertOk();
+        $guestHome->assertSee('Login');
+        $guestHome->assertSee('Register');
+        $guestHome->assertSee('Langganan');
+        $guestHome->assertDontSee('Platform Pemesanan Tiket Destinasi Wisata Resmi di Indonesia');
+
         $homeResp = $this->actingAs($wisatawan)->get(route('wisata.index'));
         $homeResp->assertOk();
         $homeResp->assertSee('Lihat Lainnya');
+        $homeResp->assertSee('Langganan');
+        $homeResp->assertSee($wisatawan->name);
         $homeResp->assertDontSee('Pesanan Saya');
         $homeResp->assertDontSee('Panel Kelola');
 
@@ -332,5 +359,209 @@ class RevisiFiturTest extends TestCase
         $forbiddenResp = $this->actingAs($admin)->get(route('wisata.manage'));
         $forbiddenResp->assertForbidden();
         $forbiddenResp->assertSee('Role Tidak Sesuai');
+    }
+
+    public function test_checkout_token_and_duplicate_back_navigation_prevented(): void
+    {
+        Storage::fake('public');
+
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola, ['harga_tiket' => 50000]);
+        $token = (string) Str::uuid();
+        $bcaValue = 'Transfer Bank (BCA) (Rek: 123-456-7890 a/n Pengelola)';
+
+        $checkoutGet = $this->actingAs($wisatawan)->get(route('pemesanan.checkout', [
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+        ]));
+        $checkoutGet->assertOk();
+        $this->assertStringContainsString('no-store', (string) $checkoutGet->headers->get('Cache-Control'));
+
+        // Submit pertama -> tercatat 1 pesanan
+        $this->actingAs($wisatawan)->post(route('pemesanan.checkout.process'), [
+            'checkout_token' => $token,
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+            'nama_pemesan' => 'Budi Santoso',
+            'email_pemesan' => 'budi@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Jl. Malioboro',
+            'action' => 'bayar',
+            'metode_pembayaran' => $bcaValue,
+            'bukti_pembayaran' => UploadedFile::fake()->image('bukti1.jpg'),
+        ])->assertRedirect(route('wisatawan.dashboard'));
+
+        $this->assertSame(1, Pemesanan::count());
+
+        // Simulasi tekan Back lalu submit ulang formulir yang sama -> ditolak tanpa menambah pesanan
+        $secondAttempt = $this->actingAs($wisatawan)->post(route('pemesanan.checkout.process'), [
+            'checkout_token' => $token,
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+            'nama_pemesan' => 'Budi Santoso',
+            'email_pemesan' => 'budi@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Jl. Malioboro',
+            'action' => 'bayar',
+            'metode_pembayaran' => $bcaValue,
+            'bukti_pembayaran' => UploadedFile::fake()->image('bukti2.jpg'),
+        ]);
+        $secondAttempt->assertSessionHasErrors(['checkout_token']);
+        $this->assertSame(1, Pemesanan::count());
+
+        // Token baru pun ditolak selama pesanan aktif pending/proses untuk destinasi & tanggal sama belum selesai
+        $thirdAttempt = $this->actingAs($wisatawan)->post(route('pemesanan.checkout.process'), [
+            'checkout_token' => (string) Str::uuid(),
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+            'nama_pemesan' => 'Budi Santoso',
+            'email_pemesan' => 'budi@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Jl. Malioboro',
+            'action' => 'bayar_nanti',
+        ]);
+        $thirdAttempt->assertSessionHasErrors(['checkout_token']);
+        $this->assertSame(1, Pemesanan::count());
+    }
+
+    public function test_bayar_nanti_proses_and_pengelola_reject_flow(): void
+    {
+        Storage::fake('public');
+
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola, ['harga_tiket' => 75000]);
+        $bcaValue = 'Transfer Bank (BCA) (Rek: 123-456-7890 a/n Pengelola)';
+
+        // 1. Bayar Nanti -> pending dengan batas 5 menit
+        $this->actingAs($wisatawan)->post(route('pemesanan.checkout.process'), [
+            'checkout_token' => (string) Str::uuid(),
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+            'nama_pemesan' => 'Siti Aminah',
+            'email_pemesan' => 'siti@gmail.com',
+            'no_telepon' => '081234567891',
+            'alamat' => 'Yogyakarta',
+            'action' => 'bayar_nanti',
+        ])->assertRedirect(route('wisatawan.dashboard'));
+
+        $pemesanan = Pemesanan::firstOrFail();
+        $this->assertSame('pending', $pemesanan->status);
+        $this->assertNotNull($pemesanan->batas_bayar);
+
+        // 2. Wisatawan membayar dari dashboard -> proses
+        $this->actingAs($wisatawan)->post(route('pemesanan.pay.process', $pemesanan), [
+            'action' => 'bayar',
+            'metode_pembayaran' => $bcaValue,
+            'bukti_pembayaran' => UploadedFile::fake()->image('bukti-pending.jpg'),
+        ])->assertRedirect(route('wisatawan.dashboard'));
+
+        $pemesanan->refresh();
+        $this->assertSame('proses', $pemesanan->status);
+        $firstProofPath = $pemesanan->bukti_pembayaran;
+        Storage::disk('public')->assertExists($firstProofPath);
+
+        // Dashboard wisatawan saat status proses hanya menampilkan Detail (tanpa tombol Bayar)
+        $dashResp = $this->actingAs($wisatawan)->get(route('wisatawan.dashboard'));
+        $dashResp->assertOk();
+        $dashResp->assertSee('Proses');
+        $dashResp->assertDontSee(route('pemesanan.pay', $pemesanan));
+
+        // Data pemesanan pengelola menampilkan tombol Setuju dan Tolak
+        $pengelolaIndex = $this->actingAs($pengelola)->get(route('pemesanan.index'));
+        $pengelolaIndex->assertOk();
+        $pengelolaIndex->assertSee('Setuju');
+        $pengelolaIndex->assertSee('Tolak');
+
+        // 3. Pengelola Tolak -> bukti lama terhapus, status kembali ke pending + 5 menit
+        $this->actingAs($pengelola)->patch(route('pemesanan.payment.decision', $pemesanan), [
+            'decision' => 'tolak',
+        ])->assertRedirect();
+
+        $pemesanan->refresh();
+        $this->assertSame('pending', $pemesanan->status);
+        $this->assertNull($pemesanan->bukti_pembayaran);
+        $this->assertNotNull($pemesanan->batas_bayar);
+        Storage::disk('public')->assertMissing($firstProofPath);
+    }
+
+    public function test_wisata_show_hides_booking_and_testimonial_forms_for_admin_and_pengelola(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola, ['status_buka' => true]);
+
+        // Wisatawan melihat form pemesanan & testimoni
+        $wisatawanView = $this->actingAs($wisatawan)->get(route('wisata.show', $wisata));
+        $wisatawanView->assertOk();
+        $wisatawanView->assertSee('Pemesanan Tiket Online');
+        $wisatawanView->assertSee('Bagikan Pengalaman Anda');
+
+        // Pengelola tidak melihat form pemesanan & testimoni dan dilarang kirim testimoni
+        $pengelolaView = $this->actingAs($pengelola)->get(route('wisata.show', $wisata));
+        $pengelolaView->assertOk();
+        $pengelolaView->assertDontSee('Pemesanan Tiket Online');
+        $pengelolaView->assertDontSee('Bagikan Pengalaman Anda');
+
+        $this->actingAs($pengelola)->post(route('wisata.testimoni.store', $wisata), [
+            'rating' => 5,
+            'pesan' => 'Testimoni ilegal pengelola',
+        ])->assertForbidden();
+
+        // Admin tidak melihat form pemesanan & testimoni
+        $adminView = $this->actingAs($admin)->get(route('wisata.show', $wisata));
+        $adminView->assertOk();
+        $adminView->assertDontSee('Pemesanan Tiket Online');
+        $adminView->assertDontSee('Bagikan Pengalaman Anda');
+    }
+
+    public function test_promo_coupon_not_sent_to_pengelola(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+
+        $promo = PromoTiket::create([
+            'kode' => 'HEMAT20',
+            'judul' => 'Diskon 20%',
+            'diskon_persen' => 20,
+            'tipe_promo' => 'permanen',
+            'aktif' => true,
+            'sudah_digunakan' => false,
+        ]);
+
+        $subPengelola = Subscriber::create([
+            'user_id' => $pengelola->id,
+            'email' => $pengelola->email,
+        ]);
+
+        $subWisatawan = Subscriber::create([
+            'user_id' => $wisatawan->id,
+            'email' => $wisatawan->email,
+        ]);
+
+        // Mengirim kupon ke pengelola ditolak & tidak membuat notifikasi pengelola
+        $this->actingAs($admin)->post(route('admin.promo.send'), [
+            'promo_id' => $promo->id,
+            'subscriber_id' => $subPengelola->id,
+        ])->assertRedirect();
+
+        $this->assertSame(0, Notifikasi::where('user_id', $pengelola->id)->count());
+
+        // Mengirim kupon ke wisatawan berhasil membuat notifikasi hanya untuk wisatawan
+        $this->actingAs($admin)->post(route('admin.promo.send'), [
+            'promo_id' => $promo->id,
+            'subscriber_id' => $subWisatawan->id,
+        ])->assertRedirect();
+
+        $this->assertSame(1, Notifikasi::where('user_id', $wisatawan->id)->where('tipe', 'promo')->count());
+        $this->assertSame(0, Notifikasi::where('user_id', $pengelola->id)->count());
     }
 }

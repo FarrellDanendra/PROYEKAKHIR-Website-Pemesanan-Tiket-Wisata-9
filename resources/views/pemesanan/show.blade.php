@@ -7,24 +7,24 @@
         <div class="max-w-3xl mx-auto space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <span class="text-xs uppercase font-bold tracking-widest text-travela-navy font-brand">E-Ticket</span>
+                    <span class="text-xs uppercase font-bold tracking-widest text-[#13357B] font-brand">E-Ticket</span>
                     <h2 class="font-brand font-extrabold text-2xl sm:text-3xl text-gray-900">
                         Detail E-Tiket: {{ $pemesanan->kode_tiket }}
                     </h2>
                 </div>
                 <a href="{{ auth()->user()->hasRole('wisatawan') ? route('wisatawan.dashboard') : route('pemesanan.index') }}"
-                   class="text-xs font-bold text-travela-navy hover:underline">
+                   class="text-xs font-bold text-[#13357B] hover:underline">
                     &larr; Kembali ke Daftar Pemesanan
                 </a>
             </div>
 
             <!-- Pemberitahuan Refund Berhasil -->
             @if ($pemesanan->status === 'refund_berhasil')
-                <div class="p-5 bg-blue-50 border-l-4 border-travela-navy rounded-xl shadow-sm">
+                <div class="p-5 bg-blue-50 border-l-4 border-[#13357B] rounded-xl shadow-sm">
                     <div class="flex items-start gap-3">
-                        <i class="fas fa-info-circle text-travela-navy text-xl mt-0.5"></i>
+                        <i class="fas fa-info-circle text-[#13357B] text-xl mt-0.5"></i>
                         <div>
-                            <h4 class="text-sm font-bold text-travela-navy uppercase tracking-wide">Pemberitahuan Pengembalian Dana (Refund Berhasil)</h4>
+                            <h4 class="text-sm font-bold text-[#13357B] uppercase tracking-wide">Pemberitahuan Pengembalian Dana (Refund Berhasil)</h4>
                             <p class="text-sm text-gray-700 mt-1 leading-relaxed">
                                 {{ $pemesanan->alasan_refund ?? 'Tiket ini telah dikembalikan (refund) oleh sistem.' }}
                             </p>
@@ -38,17 +38,26 @@
                 </div>
             @endif
 
+            @if ($pemesanan->status === 'proses')
+                <div class="p-4 bg-sky-50 border-l-4 border-sky-600 rounded-xl shadow-sm">
+                    <p class="text-sm font-bold text-sky-900">Menunggu Verifikasi Pembayaran</p>
+                    <p class="text-xs text-sky-800 mt-0.5">
+                        Bukti pembayaran telah diunggah dan sedang menunggu persetujuan dari pengelola destinasi.
+                    </p>
+                </div>
+            @endif
+
             @if ($pemesanan->status === 'pending' && $pemesanan->batas_bayar)
-                <div class="p-4 bg-blue-50 border-l-4 border-travela-navy rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                <div class="p-4 bg-blue-50 border-l-4 border-[#13357B] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
                     <div>
-                        <p class="text-sm font-bold text-travela-navy">Menunggu Pembayaran</p>
+                        <p class="text-sm font-bold text-[#13357B]">Menunggu Pembayaran</p>
                         <p class="text-xs text-gray-600">
                             Batas waktu: {{ $pemesanan->batas_bayar->format('d M Y H:i:s') }}
                             (<span id="detail-countdown" class="font-mono font-bold text-rose-600">...</span>)
                         </p>
                     </div>
                     @if ($pemesanan->user_id === auth()->id() && $pemesanan->isPendingActive())
-                        <a href="{{ route('pemesanan.pay', $pemesanan) }}" class="px-5 py-2 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow transition">
+                        <a href="{{ route('pemesanan.pay', $pemesanan) }}" class="px-5 py-2 bg-[#13357B] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow transition">
                             Bayar Sekarang
                         </a>
                     @endif
@@ -59,13 +68,14 @@
                 <div class="flex justify-between items-center border-b border-gray-100 pb-5">
                     <div>
                         <p class="text-[11px] text-gray-400 uppercase font-bold tracking-wider">Kode Pemesanan</p>
-                        <h3 class="text-2xl font-mono font-extrabold text-travela-navy mt-0.5">{{ $pemesanan->kode_tiket }}</h3>
+                        <h3 class="text-2xl font-mono font-extrabold text-[#13357B] mt-0.5">{{ $pemesanan->kode_tiket }}</h3>
                     </div>
                     <div class="text-right">
                         <p class="text-[11px] text-gray-400 uppercase font-bold tracking-wider mb-1">Status</p>
                         @php
                             $badgeMap = [
                                 'pending' => ['bg-amber-100 text-amber-800', 'Pending'],
+                                'proses' => ['bg-sky-100 text-sky-800', 'Proses'],
                                 'paid' => ['bg-emerald-100 text-emerald-800', 'Paid'],
                                 'refund' => ['bg-purple-100 text-purple-800', 'Pengajuan Refund'],
                                 'refund_berhasil' => ['bg-blue-100 text-blue-800', 'Refund Berhasil'],
@@ -113,12 +123,12 @@
                         <p class="text-[11px] uppercase font-bold text-emerald-600 tracking-wider">Jumlah &amp; Total Biaya</p>
                         <p class="font-extrabold text-emerald-700 text-base mt-1">{{ $pemesanan->jumlah_tiket }} Tiket (Rp {{ number_format($pemesanan->total_harga, 0, ',', '.') }})</p>
                         @if ($pemesanan->diskon > 0)
-                            <p class="text-[11px] text-travela-navy font-semibold mt-0.5">Promo {{ $pemesanan->kode_promo }} (-Rp {{ number_format($pemesanan->diskon, 0, ',', '.') }})</p>
+                            <p class="text-[11px] text-[#13357B] font-semibold mt-0.5">Promo {{ $pemesanan->kode_promo }} (-Rp {{ number_format($pemesanan->diskon, 0, ',', '.') }})</p>
                         @endif
                     </div>
                     @if ($pemesanan->paid_at)
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                            <p class="text-[11px] uppercase font-bold text-gray-400 tracking-wider">Waktu Pembayaran</p>
+                            <p class="text-[11px] uppercase font-bold text-gray-400 tracking-wider">Waktu Pembayaran Disetujui</p>
                             <p class="font-bold text-gray-900 mt-1">{{ $pemesanan->paid_at->format('d M Y H:i') }}</p>
                         </div>
                     @endif
@@ -130,6 +140,19 @@
                     @endif
                 </div>
 
+                @if ($pemesanan->bukti_pembayaran)
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <p class="text-xs font-bold uppercase tracking-widest text-[#13357B] font-brand">
+                            Foto Bukti Pembayaran
+                        </p>
+                        <a href="{{ asset('storage/' . $pemesanan->bukti_pembayaran) }}" target="_blank" class="inline-block">
+                            <img src="{{ asset('storage/' . $pemesanan->bukti_pembayaran) }}"
+                                 alt="Bukti Pembayaran {{ $pemesanan->kode_tiket }}"
+                                 class="max-h-72 w-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm object-contain">
+                        </a>
+                    </div>
+                @endif
+
                 @if ($pemesanan->alasan_refund && $pemesanan->status !== 'refund_berhasil')
                     <div class="p-4 bg-purple-50 rounded-xl border border-purple-200">
                         <p class="text-xs text-purple-700 font-bold uppercase">Alasan Pengajuan Refund</p>
@@ -139,7 +162,7 @@
 
                 @if ($pemesanan->status === 'paid')
                     <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center text-center space-y-3">
-                        <p class="text-xs font-bold uppercase tracking-widest text-travela-navy font-brand">
+                        <p class="text-xs font-bold uppercase tracking-widest text-[#13357B] font-brand">
                             QR Code E-Tiket (Tunjukkan ke Petugas)
                         </p>
                         <div id="ticket-qrcode" class="p-3 bg-white rounded-2xl border border-slate-200 shadow-sm"></div>
@@ -149,7 +172,7 @@
 
                 <div class="flex flex-wrap gap-3 pt-3 border-t border-gray-100">
                     @if (in_array($pemesanan->status, ['paid', 'sudah_digunakan'], true))
-                        <a href="{{ route('pemesanan.invoice', $pemesanan) }}" class="px-5 py-2.5 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow transition">
+                        <a href="{{ route('pemesanan.invoice', $pemesanan) }}" class="px-5 py-2.5 bg-[#13357B] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow transition">
                             Cetak Invoice PDF
                         </a>
                     @endif
@@ -161,8 +184,34 @@
                     @endif
                 </div>
 
-                <!-- Panel Keputusan Refund (Hanya Pengelola pemilik wisata) -->
+                <!-- Panel Keputusan Pembayaran (Khusus Pengelola saat status proses) -->
                 @role('pengelola')
+                    @if ($pemesanan->status === 'proses')
+                        <div class="border-t border-gray-100 pt-5">
+                            <h4 class="text-sm font-bold text-gray-900 mb-3">Verifikasi Bukti Pembayaran</h4>
+                            <div class="flex items-center gap-3">
+                                <form action="{{ route('pemesanan.payment.decision', $pemesanan) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="decision" value="setujui">
+                                    <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-full shadow transition">
+                                        Setuju
+                                    </button>
+                                </form>
+
+                                <form action="{{ route('pemesanan.payment.decision', $pemesanan) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="decision" value="tolak">
+                                    <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-full shadow transition">
+                                        Tolak
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    @endif
+
+                    <!-- Panel Keputusan Refund (Hanya Pengelola pemilik wisata) -->
                     @if ($pemesanan->status === 'refund')
                         <div class="border-t border-gray-100 pt-5">
                             <h4 class="text-sm font-bold text-gray-900 mb-3">Tindakan Pengajuan Refund</h4>

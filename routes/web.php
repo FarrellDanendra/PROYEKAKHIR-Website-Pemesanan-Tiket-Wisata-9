@@ -112,9 +112,9 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
         ->middleware('role:admin|pengelola')
         ->name('laporan.index');
 
-    // Testimoni Wisata (Wisatawan, Admin, Pengelola - kecuali Petugas)
+    // Testimoni Wisata (Hanya Wisatawan)
     Route::post('/wisata/{wisata}/testimoni', [TestimoniController::class, 'store'])
-        ->middleware('role:admin|pengelola|wisatawan')
+        ->middleware('role:wisatawan')
         ->name('wisata.testimoni.store');
 
     // Notifikasi (Admin, Pengelola, Wisatawan - kecuali Petugas)
@@ -143,6 +143,8 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
     });
 
     Route::middleware('role:pengelola')->group(function () {
+        Route::patch('/pemesanan/{pemesanan}/payment-decision', [PemesananController::class, 'paymentDecision'])
+            ->name('pemesanan.payment.decision');
         Route::patch('/pemesanan/{pemesanan}/refund-decision', [PemesananController::class, 'refundDecision'])
             ->name('pemesanan.refund.decision');
         Route::delete('/pemesanan/{pemesanan}', [PemesananController::class, 'destroy'])

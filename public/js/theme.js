@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Smooth Scroll Perlahan Lalu Cepat (easeInCubic / easeInQuart) untuk section di halaman utama
+    // Smooth Scroll Perlahan Lalu Cepat (easeInCubic) untuk section di halaman utama
     function scrollSlowThenFast(targetEl, duration = 900) {
         if (!targetEl) return;
         const navHeight = 80;
@@ -27,9 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
         window.requestAnimationFrame(step);
     }
 
-    // Travela/mlaku.io Navbar Scroll Spy & Smooth Scroll (khusus saat berada di halaman utama)
+    // mlaku.io Navbar Scroll Spy & Smooth Scroll (khusus saat berada di halaman utama)
     const navLinks = document.querySelectorAll('.travela-nav-link[data-nav-section]');
-    const sections = ['home', 'destinasi', 'about', 'services']
+    const sections = ['home', 'destinasi', 'about', 'services', 'newsletter']
         .map((id) => ({ id, el: document.getElementById(id) }))
         .filter((item) => item.el !== null);
 
@@ -39,11 +39,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const setActiveNav = (activeId) => {
             navLinks.forEach((link) => {
                 if (link.dataset.navSection === activeId) {
-                    link.classList.add('bg-travela-navy', 'text-white');
-                    link.classList.remove('hover:text-travela-navy');
+                    link.classList.add('bg-[#13357B]', 'text-white');
+                    link.classList.remove('hover:text-[#13357B]');
                 } else {
-                    link.classList.remove('bg-travela-navy', 'text-white');
-                    link.classList.add('hover:text-travela-navy');
+                    link.classList.remove('bg-[#13357B]', 'text-white');
+                    link.classList.add('hover:text-[#13357B]');
                 }
             });
         };
@@ -59,7 +59,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     history.replaceState(null, '', '#' + targetId);
                     scrollSlowThenFast(targetEl, 900);
                 }
-                // Jika bukan di halaman utama, biarkan link mengarah langsung ke /wisata#section tanpa scroll dari home
             });
         });
 

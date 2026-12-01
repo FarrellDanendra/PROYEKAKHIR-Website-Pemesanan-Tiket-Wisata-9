@@ -79,12 +79,12 @@
         <!-- Category Filter Pills -->
         <div class="flex flex-wrap justify-center gap-2.5 mb-10">
             <a href="{{ route('wisata.index') }}#destinasi"
-               class="px-6 py-2 rounded-full text-xs font-bold font-brand uppercase tracking-wider transition border {{ !request('kategori_id') ? 'bg-travela-navy text-white border-travela-navy shadow-md' : 'bg-white text-travela-navy border-travela-navy/30 hover:bg-travela-navy hover:text-white' }}">
+               class="px-6 py-2 rounded-full text-xs font-bold font-brand uppercase tracking-wider transition border {{ !request('kategori_id') ? 'bg-[#13357B] text-white border-[#13357B] shadow-md' : 'bg-white text-[#13357B] border-[#13357B]/30 hover:bg-[#13357B] hover:border-[#13357B] hover:text-white' }}">
                 Semua
             </a>
             @foreach ($kategoris as $kat)
                 <a href="{{ route('wisata.index', array_merge(request()->except('page'), ['kategori_id' => $kat->id])) }}#destinasi"
-                   class="px-6 py-2 rounded-full text-xs font-bold font-brand uppercase tracking-wider transition border {{ request('kategori_id') == $kat->id ? 'bg-travela-navy text-white border-travela-navy shadow-md' : 'bg-white text-travela-navy border-travela-navy/30 hover:bg-travela-navy hover:text-white' }}">
+                   class="px-6 py-2 rounded-full text-xs font-bold font-brand uppercase tracking-wider transition border {{ request('kategori_id') == $kat->id ? 'bg-[#13357B] text-white border-[#13357B] shadow-md' : 'bg-white text-[#13357B] border-[#13357B]/30 hover:bg-[#13357B] hover:border-[#13357B] hover:text-white' }}">
                     {{ $kat->nama }}
                 </a>
             @endforeach
@@ -171,14 +171,14 @@
                             Pilih destinasi, tentukan tanggal kunjungan sesuai jadwal operasional buka, dan pesan tiket kapan saja tanpa antre di loket.
                         </p>
                     </div>
-                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center">
-                        <i class="fas fa-ticket-alt text-3xl text-travela-navy service-icon"></i>
+                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
+                        <i class="fas fa-ticket-alt text-3xl text-[#13357B] service-icon"></i>
                     </div>
                 </div>
 
                 <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm">
-                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center">
-                        <i class="fas fa-qrcode text-3xl text-travela-navy service-icon"></i>
+                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
+                        <i class="fas fa-qrcode text-3xl text-[#13357B] service-icon"></i>
                     </div>
                     <div class="flex-1">
                         <h4 class="text-lg font-bold text-gray-900 font-brand">E-Ticket QR &amp; Check-In Cepat</h4>
@@ -195,14 +195,14 @@
                             Selesaikan pembayaran tiket melalui Transfer Bank BCA, QRIS, maupun E-Wallet yang tersedia pada masing-masing destinasi.
                         </p>
                     </div>
-                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center">
-                        <i class="fas fa-credit-card text-3xl text-travela-navy service-icon"></i>
+                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
+                        <i class="fas fa-credit-card text-3xl text-[#13357B] service-icon"></i>
                     </div>
                 </div>
 
                 <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm">
-                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center">
-                        <i class="fas fa-undo-alt text-3xl text-travela-navy service-icon"></i>
+                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
+                        <i class="fas fa-undo-alt text-3xl text-[#13357B] service-icon"></i>
                     </div>
                     <div class="flex-1">
                         <h4 class="text-lg font-bold text-gray-900 font-brand">Jaminan Pengajuan Refund</h4>
