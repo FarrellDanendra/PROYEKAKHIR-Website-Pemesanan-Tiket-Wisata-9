@@ -175,16 +175,6 @@
                                 <i class="fas fa-angles-left transition-transform duration-300 ease-in-out"
                                    :class="sidebarOpen ? 'rotate-0' : 'rotate-180'"></i>
                             </button>
-
-                            <div class="flex items-center gap-2">
-                                <span class="text-[#1C3FAA] font-semibold">mlaku.io</span>
-                                <i class="fas fa-chevron-right text-[10px]"></i>
-                                @isset($header)
-                                    <div class="text-slate-700 font-semibold">{{ $header }}</div>
-                                @else
-                                    <span class="text-slate-700 font-semibold">Dashboard</span>
-                                @endisset
-                            </div>
                         </div>
 
                         <div class="flex items-center space-x-3">
@@ -453,16 +443,27 @@
         @endphp
 
         <div class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 pointer-events-none">
-            <!-- Widget Refund (Khusus Pengelola) -->
+            <!-- Widget Refund (Khusus Pengelola, Dengan Tombol X untuk Menutup Widget) -->
             @if ($refundCount > 0)
-                <div class="pointer-events-auto w-64 bg-white border border-blue-200 rounded-2xl shadow-2xl p-4 flex flex-col gap-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-[#1C3FAA] uppercase font-brand tracking-wider">
-                            Pengajuan Refund
-                        </span>
-                        <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-[#1C3FAA] rounded-full">
-                            {{ $refundCount }}
-                        </span>
+                <div x-data="{ show: !sessionStorage.getItem('dismissed_refund_widget_{{ $refundCount }}') }"
+                     x-show="show"
+                     x-transition
+                     class="pointer-events-auto w-64 bg-white border border-blue-200 rounded-2xl shadow-2xl p-4 flex flex-col gap-2 relative">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-[#1C3FAA] uppercase font-brand tracking-wider">
+                                Pengajuan Refund
+                            </span>
+                            <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-[#1C3FAA] rounded-full">
+                                {{ $refundCount }}
+                            </span>
+                        </div>
+                        <button type="button"
+                                @click="show = false; sessionStorage.setItem('dismissed_refund_widget_{{ $refundCount }}', '1')"
+                                title="Tutup pengingat"
+                                class="w-6 h-6 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center transition">
+                            <i class="fas fa-times text-[11px]"></i>
+                        </button>
                     </div>
                     <p class="text-[11px] text-slate-600 leading-tight">
                         Terdapat {{ $refundCount }} tiket menunggu keputusan pengembalian dana.

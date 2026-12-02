@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\GmailEmail;
+use App\Rules\ValidPersonName;
 use App\Rules\ValidPhoneNumber;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -33,13 +34,14 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', new ValidPersonName()],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', new GmailEmail(), 'unique:' . User::class],
-            'no_telepon' => ['required', new ValidPhoneNumber()],
+            'no_telepon' => ['required', new ValidPhoneNumber(), 'unique:' . User::class . ',no_telepon'],
             'alamat' => ['required', 'string', 'max:500'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ], [
             'no_telepon.required' => 'Nomor telepon wajib diisi.',
+            'no_telepon.unique' => 'Nomor telepon sudah terdaftar, silakan gunakan nomor lain.',
             'alamat.required' => 'Alamat lengkap wajib diisi.',
         ]);
 
