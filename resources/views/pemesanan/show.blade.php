@@ -153,6 +153,19 @@
                     </div>
                 @endif
 
+                @if ($pemesanan->bukti_refund)
+                    <div class="p-5 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+                        <p class="text-xs font-bold uppercase tracking-widest text-[#13357B] font-brand">
+                            Foto Bukti Pembayaran Refund
+                        </p>
+                        <a href="{{ asset('storage/' . $pemesanan->bukti_refund) }}" target="_blank" class="inline-block">
+                            <img src="{{ asset('storage/' . $pemesanan->bukti_refund) }}"
+                                 alt="Bukti Pembayaran Refund {{ $pemesanan->kode_tiket }}"
+                                 class="max-h-72 w-auto rounded-xl border border-blue-200 bg-white p-1.5 shadow-sm object-contain">
+                        </a>
+                    </div>
+                @endif
+
                 @if ($pemesanan->alasan_refund && $pemesanan->status !== 'refund_berhasil')
                     <div class="p-4 bg-purple-50 rounded-xl border border-purple-200">
                         <p class="text-xs text-purple-700 font-bold uppercase">Alasan Pengajuan Refund</p>
@@ -213,27 +226,41 @@
 
                     <!-- Panel Keputusan Refund (Hanya Pengelola pemilik wisata) -->
                     @if ($pemesanan->status === 'refund')
-                        <div class="border-t border-gray-100 pt-5">
-                            <h4 class="text-sm font-bold text-gray-900 mb-3">Tindakan Pengajuan Refund</h4>
-                            <div class="flex items-center gap-3">
-                                <form action="{{ route('pemesanan.refund.decision', $pemesanan) }}" method="POST">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="decision" value="setujui">
-                                    <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-full shadow transition">
-                                        Setujui Refund
-                                    </button>
-                                </form>
+                        <div class="border-t border-gray-100 pt-5 space-y-4">
+                            <h4 class="text-sm font-bold text-gray-900">Tindakan Pengajuan Refund</h4>
 
-                                <form action="{{ route('pemesanan.refund.decision', $pemesanan) }}" method="POST">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="decision" value="tolak">
-                                    <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-full shadow transition">
-                                        Tolak Refund
-                                    </button>
-                                </form>
-                            </div>
+                            <form action="{{ route('pemesanan.refund.decision', $pemesanan) }}" method="POST" enctype="multipart/form-data"
+                                  class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="decision" value="setujui">
+
+                                <div>
+                                    <label for="bukti_refund" class="block text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1.5">
+                                        Unggah Bukti Pembayaran Refund <span class="text-rose-600">*</span>
+                                    </label>
+                                    <input type="file" name="bukti_refund" id="bukti_refund"
+                                           accept="image/jpeg,image/png,image/jpg,image/webp,.jpeg,.png,.jpg,.webp" required
+                                           class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 file:cursor-pointer">
+                                    <p class="text-[11px] text-slate-500 mt-1">Format: JPG, JPEG, PNG, atau WEBP (maks. 2 MB). Wajib diunggah sebelum menyetujui refund.</p>
+                                    @error('bukti_refund')
+                                        <p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-full shadow transition">
+                                    Setujui Refund
+                                </button>
+                            </form>
+
+                            <form action="{{ route('pemesanan.refund.decision', $pemesanan) }}" method="POST" class="inline-block">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="decision" value="tolak">
+                                <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-full shadow transition">
+                                    Tolak Refund
+                                </button>
+                            </form>
                         </div>
                     @endif
                 @endrole

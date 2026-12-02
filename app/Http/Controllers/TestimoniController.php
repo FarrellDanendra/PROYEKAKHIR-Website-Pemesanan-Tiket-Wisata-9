@@ -6,6 +6,7 @@ use App\Models\Testimoni;
 use App\Models\Wisata;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class TestimoniController extends Controller
 {
@@ -42,5 +43,25 @@ class TestimoniController extends Controller
         ]);
 
         return back()->with('success', 'Terima kasih! Testimoni dan rating Anda berhasil ditambahkan.');
+    }
+
+    public function destroy(Request $request, Testimoni $testimoni): RedirectResponse
+    {
+        if ($testimoni->user_id !== $request->user()->id) {
+            abort(403, 'Anda tidak memiliki izin untuk menghapus ulasan milik orang lain.');
+        }
+
+        if (is_array($testimoni->media)) {
+            foreach ($testimoni->media as $m) {
+                $path = $m['path'] ?? null;
+                if ($path && Storage::disk('public')->exists($path)) {
+                    Storage::disk('public')->delete($path);
+                }
+            }
+        }
+
+        $testimoni->delete();
+
+        return back()->with('success', 'Ulasan Anda berhasil dihapus.');
     }
 }

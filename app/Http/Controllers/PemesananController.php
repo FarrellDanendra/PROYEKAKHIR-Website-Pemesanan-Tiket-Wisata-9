@@ -572,21 +572,34 @@ class PemesananController extends Controller
 
         $validated = $request->validate([
             'decision' => ['required', 'in:setujui,tolak'],
+            'bukti_refund' => ['required_if:decision,setujui', 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+        ], [
+            'bukti_refund.required_if' => 'Bukti pembayaran refund wajib diunggah saat menyetujui refund.',
+            'bukti_refund.image' => 'Bukti pembayaran refund harus berupa file gambar.',
+            'bukti_refund.mimes' => 'Bukti pembayaran refund harus berformat jpeg, png, jpg, atau webp.',
+            'bukti_refund.max' => 'Ukuran foto bukti pembayaran refund maksimal 2 MB.',
         ]);
 
         if ($validated['decision'] === 'setujui') {
+            $buktiRefundPath = $request->file('bukti_refund')->store('bukti-refund', 'public');
+
+            if ($pemesanan->bukti_refund && Storage::disk('public')->exists($pemesanan->bukti_refund)) {
+                Storage::disk('public')->delete($pemesanan->bukti_refund);
+            }
+
             $pemesanan->update([
                 'status' => 'refund_berhasil',
+                'bukti_refund' => $buktiRefundPath,
                 'refund_processed_at' => Carbon::now(),
             ]);
             Notifikasi::kirim(
                 $pemesanan->user_id,
                 'Refund Berhasil Disetujui',
-                "Pengajuan refund untuk tiket {$pemesanan->kode_tiket} telah disetujui. Dana akan dikembalikan ke rekening Anda.",
+                "Pengajuan refund untuk tiket {$pemesanan->kode_tiket} telah disetujui beserta bukti pengembalian dana.",
                 route('pemesanan.show', $pemesanan),
                 'status_tiket'
             );
-            $msg = 'Refund disetujui. Status pemesanan berubah menjadi Refund Berhasil.';
+            $msg = 'Refund disetujui dan bukti pembayaran refund berhasil diunggah. Status pemesanan berubah menjadi Refund Berhasil.';
         } else {
             $pemesanan->update([
                 'status' => 'paid',

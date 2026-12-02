@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Models\KategoriWisata;
 use App\Models\Notifikasi;
 use App\Models\Pemesanan;
-use App\Models\PenarikanDana;
 use App\Models\PromoTiket;
 use App\Models\Subscriber;
+use App\Models\Testimoni;
 use App\Models\User;
 use App\Models\Wisata;
 use Carbon\Carbon;
@@ -164,15 +164,15 @@ class RevisiFiturTest extends TestCase
         $response->assertSessionHasErrors(['tanggal_buka', 'tanggal_tutup_mulai', 'tanggal_tutup_selesai']);
     }
 
-    public function test_pengelola_withdrawal_and_admin_pengelola_laporan_rekap(): void
+    public function test_admin_and_pengelola_laporan_rekap_without_penarikan_dana(): void
     {
         $admin = $this->createUserWithRole('admin');
         $pengelola = $this->createUserWithRole('pengelola');
         $wisatawan = $this->createUserWithRole('wisatawan');
         $wisata = $this->createWisata($pengelola, ['harga_tiket' => 100000]);
 
-        $pemesanan = new Pemesanan([
-            'kode_tiket' => 'TKT-WD000001',
+        $pemesananPaid = new Pemesanan([
+            'kode_tiket' => 'TKT-REKAP01',
             'wisata_id' => $wisata->id,
             'nama_pemesan' => 'Siti Aminah',
             'email_pemesan' => 'siti@gmail.com',
@@ -185,54 +185,44 @@ class RevisiFiturTest extends TestCase
             'status' => 'paid',
             'paid_at' => now(),
         ]);
-        $pemesanan->user_id = $wisatawan->id;
-        $pemesanan->save();
+        $pemesananPaid->user_id = $wisatawan->id;
+        $pemesananPaid->save();
 
-        // Penarikan melebihi saldo (200.000) harus ditolak
-        $overdraw = $this->actingAs($pengelola)->post(route('pengelola.penarikan.store'), [
-            'nominal' => 250000,
-            'metode_tujuan' => 'Transfer Bank BCA',
-            'nomor_rekening' => '1234567890',
-            'idempotency_key' => (string) Str::uuid(),
+        $pemesananRefund = new Pemesanan([
+            'kode_tiket' => 'TKT-REKAP02',
+            'wisata_id' => $wisata->id,
+            'nama_pemesan' => 'Budi Santoso',
+            'email_pemesan' => 'budi@gmail.com',
+            'no_telepon' => '081234567899',
+            'alamat' => 'Bantul',
+            'metode_pembayaran' => 'Transfer Bank (BCA) (Rek: 123-456-7890 a/n Pengelola)',
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+            'total_harga' => 100000,
+            'status' => 'refund_berhasil',
+            'paid_at' => now(),
+            'refund_processed_at' => now(),
         ]);
-        $overdraw->assertSessionHasErrors(['nominal']);
-        $this->assertSame(0, PenarikanDana::count());
+        $pemesananRefund->user_id = $wisatawan->id;
+        $pemesananRefund->save();
 
-        // Penarikan valid 100.000
-        $key = (string) Str::uuid();
-        $validWithdraw = $this->actingAs($pengelola)->post(route('pengelola.penarikan.store'), [
-            'nominal' => 100000,
-            'metode_tujuan' => 'Transfer Bank BCA',
-            'nomor_rekening' => '1234567890',
-            'keterangan' => 'Penarikan tahap 1',
-            'idempotency_key' => $key,
-        ]);
-        $validWithdraw->assertRedirect(route('pengelola.penarikan.index'));
-        $validWithdraw->assertSessionHas('success');
-
-        // Pengajuan ulang dengan idempotency_key yang sama ditolak (anti double-withdraw)
-        $duplicate = $this->actingAs($pengelola)->post(route('pengelola.penarikan.store'), [
-            'nominal' => 100000,
-            'metode_tujuan' => 'Transfer Bank BCA',
-            'nomor_rekening' => '1234567890',
-            'idempotency_key' => $key,
-        ]);
-        $duplicate->assertSessionHasErrors(['nominal']);
-        $this->assertSame(1, PenarikanDana::count());
-
-        // Laporan Pengelola & Admin menampilkan Saldo Akhir = 200.000 - 100.000 = 100.000
         $laporanPengelola = $this->actingAs($pengelola)->get(route('laporan.index'));
         $laporanPengelola->assertOk();
-        $laporanPengelola->assertViewHas('totalPemasukan', 200000.0);
-        $laporanPengelola->assertViewHas('totalPengeluaran', 100000.0);
-        $laporanPengelola->assertViewHas('saldoAkhir', 100000.0);
+        $laporanPengelola->assertViewHas('totalTiket', 2);
+        $laporanPengelola->assertViewHas('totalPendapatan', 200000.0);
+        $laporanPengelola->assertViewHas('totalRefundCount', 1);
+        $laporanPengelola->assertViewHas('totalRefundNominal', 100000.0);
+        $laporanPengelola->assertDontSee('Penarikan Dana');
+        $laporanPengelola->assertDontSee('Tarik Dana');
 
         $laporanAdmin = $this->actingAs($admin)->get(route('laporan.index'));
         $laporanAdmin->assertOk();
-        $laporanAdmin->assertViewHas('totalPemasukan', 200000.0);
-        $laporanAdmin->assertViewHas('totalPengeluaran', 100000.0);
-        $laporanAdmin->assertViewHas('saldoAkhir', 100000.0);
-        $laporanAdmin->assertSee('Penarikan tahap 1');
+        $laporanAdmin->assertViewHas('totalTiket', 2);
+        $laporanAdmin->assertViewHas('totalPendapatan', 200000.0);
+        $laporanAdmin->assertViewHas('totalRefundCount', 1);
+        $laporanAdmin->assertViewHas('totalRefundNominal', 100000.0);
+        $laporanAdmin->assertDontSee('Penarikan Dana');
+        $laporanAdmin->assertSee($wisata->nama);
     }
 
     public function test_role_restrictions_for_admin_pengelola_and_wisatawan(): void
@@ -348,11 +338,12 @@ class RevisiFiturTest extends TestCase
         $adminDash->assertDontSee('Katalog Wisata');
         $adminDash->assertSee('mlaku.io');
 
-        // Dashboard Pengelola: sidebar memiliki Kelola Wisata, Penarikan Dana
+        // Dashboard Pengelola: sidebar memiliki Kelola Wisata, tanpa Penarikan Dana
         $pengelolaDash = $this->actingAs($pengelola)->get(route('pengelola.dashboard'));
         $pengelolaDash->assertOk();
         $pengelolaDash->assertSee('Kelola Wisata');
-        $pengelolaDash->assertSee('Penarikan Dana');
+        $pengelolaDash->assertDontSee('Penarikan Dana');
+        $pengelolaDash->assertDontSee('Tarik Dana');
         $pengelolaDash->assertDontSee('Promo Tiket');
 
         // Halaman 403 menampilkan pesan Role Tidak Sesuai
@@ -563,5 +554,160 @@ class RevisiFiturTest extends TestCase
 
         $this->assertSame(1, Notifikasi::where('user_id', $wisatawan->id)->where('tipe', 'promo')->count());
         $this->assertSame(0, Notifikasi::where('user_id', $pengelola->id)->count());
+    }
+
+    public function test_refund_approval_requires_bukti_refund_upload(): void
+    {
+        Storage::fake('public');
+
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola, ['harga_tiket' => 50000]);
+
+        $pemesanan = new Pemesanan([
+            'kode_tiket' => 'TKT-REF001',
+            'wisata_id' => $wisata->id,
+            'nama_pemesan' => 'Siti Aminah',
+            'email_pemesan' => 'siti@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Sleman',
+            'metode_pembayaran' => 'Transfer Bank (BCA)',
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+            'total_harga' => 50000,
+            'status' => 'refund',
+            'alasan_refund' => 'Berhalangan hadir',
+            'paid_at' => now(),
+            'refund_requested_at' => now(),
+        ]);
+        $pemesanan->user_id = $wisatawan->id;
+        $pemesanan->save();
+
+        // Setujui tanpa bukti_refund harus ditolak validasi
+        $missingProof = $this->actingAs($pengelola)->patch(route('pemesanan.refund.decision', $pemesanan), [
+            'decision' => 'setujui',
+        ]);
+        $missingProof->assertSessionHasErrors(['bukti_refund']);
+        $pemesanan->refresh();
+        $this->assertSame('refund', $pemesanan->status);
+
+        // Setujui dengan bukti_refund berhasil dan tersimpan
+        $withProof = $this->actingAs($pengelola)->patch(route('pemesanan.refund.decision', $pemesanan), [
+            'decision' => 'setujui',
+            'bukti_refund' => UploadedFile::fake()->image('bukti-refund.jpg'),
+        ]);
+        $withProof->assertRedirect(route('pemesanan.show', $pemesanan));
+
+        $pemesanan->refresh();
+        $this->assertSame('refund_berhasil', $pemesanan->status);
+        $this->assertNotNull($pemesanan->bukti_refund);
+        Storage::disk('public')->assertExists($pemesanan->bukti_refund);
+    }
+
+    public function test_footer_hides_hubungi_kami_and_has_smooth_scroll_links(): void
+    {
+        $resp = $this->get(route('wisata.index'));
+        $resp->assertOk();
+        $resp->assertDontSee('Hubungi Kami');
+        $resp->assertDontSee('halo@mlaku.io');
+        $resp->assertSee('data-smooth-scroll="destinasi"', false);
+    }
+
+    public function test_wisatawan_can_delete_own_review_but_not_others(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan1 = $this->createUserWithRole('wisatawan');
+        $wisatawan2 = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola);
+
+        $testi1 = Testimoni::create([
+            'user_id' => $wisatawan1->id,
+            'wisata_id' => $wisata->id,
+            'rating' => 5,
+            'pesan' => 'Ulasan milik wisatawan 1',
+            'media' => [],
+        ]);
+
+        $testi2 = Testimoni::create([
+            'user_id' => $wisatawan2->id,
+            'wisata_id' => $wisata->id,
+            'rating' => 4,
+            'pesan' => 'Ulasan milik wisatawan 2',
+            'media' => [],
+        ]);
+
+        // Wisatawan 1 tidak bisa menghapus ulasan wisatawan 2
+        $this->actingAs($wisatawan1)
+            ->delete(route('testimoni.destroy', $testi2))
+            ->assertForbidden();
+        $this->assertDatabaseHas('testimonis', ['id' => $testi2->id]);
+
+        // Wisatawan 1 bisa menghapus ulasannya sendiri
+        $this->actingAs($wisatawan1)
+            ->delete(route('testimoni.destroy', $testi1))
+            ->assertRedirect();
+        $this->assertDatabaseMissing('testimonis', ['id' => $testi1->id]);
+    }
+
+    public function test_dynamic_payment_page_initial_state_and_upload_validation(): void
+    {
+        Storage::fake('public');
+
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola, [
+            'harga_tiket' => 50000,
+            'metode_pembayaran' => [
+                ['nama' => 'Transfer Bank (BCA)', 'nomor' => '1234567890 a/n Pengelola'],
+                ['nama' => 'QRIS', 'nomor' => 'Scan QRIS Resmi Wisata'],
+            ],
+        ]);
+
+        $pemesanan = new Pemesanan([
+            'kode_tiket' => 'TKT-DYN001',
+            'wisata_id' => $wisata->id,
+            'nama_pemesan' => 'Budi Santoso',
+            'email_pemesan' => 'budi@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Sleman',
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 2,
+            'total_harga' => 100000,
+            'status' => 'pending',
+            'batas_bayar' => Carbon::now()->addMinutes(5),
+        ]);
+        $pemesanan->user_id = $wisatawan->id;
+        $pemesanan->save();
+
+        $page = $this->actingAs($wisatawan)->get(route('pemesanan.pay', $pemesanan));
+        $page->assertOk();
+        $page->assertSee('Transfer Bank (BCA)');
+        $page->assertSee('QRIS');
+        $page->assertSee('id="detail-pembayaran-box"', false);
+        $page->assertSee('id="upload-bukti-section"', false);
+        $page->assertSee('id="btn-bayar-sekarang"', false);
+        $page->assertSee('disabled', false);
+
+        // Pastikan nomor rekening tidak muncul sebagai teks langsung di kotak pilihan metode
+        $html = $page->getContent();
+        $this->assertMatchesRegularExpression('/id="upload-bukti-section"\s+class="hidden/', $html);
+        $this->assertMatchesRegularExpression('/id="detail-pembayaran-box"\s+class="hidden/', $html);
+
+        // Submit tanpa bukti pembayaran ditolak
+        $missingProof = $this->actingAs($wisatawan)->post(route('pemesanan.pay.process', $pemesanan), [
+            'action' => 'bayar',
+            'metode_pembayaran' => 'Transfer Bank (BCA) (1234567890 a/n Pengelola)',
+        ]);
+        $missingProof->assertSessionHasErrors(['bukti_pembayaran']);
+
+        // Submit dengan metode valid & bukti pembayaran berhasil
+        $validPay = $this->actingAs($wisatawan)->post(route('pemesanan.pay.process', $pemesanan), [
+            'action' => 'bayar',
+            'metode_pembayaran' => 'Transfer Bank (BCA) (1234567890 a/n Pengelola)',
+            'bukti_pembayaran' => UploadedFile::fake()->image('bukti-transfer.jpg'),
+        ]);
+        $validPay->assertRedirect(route('wisatawan.dashboard'));
+        $pemesanan->refresh();
+        $this->assertSame('proses', $pemesanan->status);
     }
 }

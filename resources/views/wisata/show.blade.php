@@ -227,17 +227,33 @@
                                         <span class="text-[11px] text-gray-400">{{ $testi->created_at->diffForHumans() }}</span>
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-1 text-amber-400 text-xs">
-                                    @for ($i = 1; $i <= 5; $i++)
-                                        @if ($testi->rating >= $i)
-                                            <i class="fas fa-star"></i>
-                                        @elseif ($testi->rating >= $i - 0.5)
-                                            <i class="fas fa-star-half-alt"></i>
-                                        @else
-                                            <i class="far fa-star text-gray-300"></i>
-                                        @endif
-                                    @endfor
-                                    <span class="ml-1 font-bold text-gray-700">({{ number_format($testi->rating, 1) }})</span>
+                                <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-1 text-amber-400 text-xs">
+                                        @for ($i = 1; $i <= 5; $i++)
+                                            @if ($testi->rating >= $i)
+                                                <i class="fas fa-star"></i>
+                                            @elseif ($testi->rating >= $i - 0.5)
+                                                <i class="fas fa-star-half-alt"></i>
+                                            @else
+                                                <i class="far fa-star text-gray-300"></i>
+                                            @endif
+                                        @endfor
+                                        <span class="ml-1 font-bold text-gray-700">({{ number_format($testi->rating, 1) }})</span>
+                                    </div>
+
+                                    @if (auth()->check() && auth()->id() === $testi->user_id)
+                                        <form action="{{ route('testimoni.destroy', $testi) }}" method="POST"
+                                              onsubmit="return confirm('Apakah Anda yakin ingin menghapus ulasan Anda ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    class="ml-2 px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold transition inline-flex items-center gap-1"
+                                                    title="Hapus ulasan saya">
+                                                <i class="fas fa-trash-alt text-[10px]"></i>
+                                                <span>Hapus</span>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </div>
 

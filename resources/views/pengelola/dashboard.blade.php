@@ -9,8 +9,6 @@
         $tiketTerjual = \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->whereIn('status', ['paid', 'sudah_digunakan'])->count();
         $refundMenunggu = \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->where('status', 'refund')->count();
         $totalPemasukan = (float) \App\Models\Pemesanan::whereIn('wisata_id', $myWisataIds)->whereIn('status', ['paid', 'sudah_digunakan'])->sum('total_harga');
-        $totalPengeluaran = (float) \App\Models\PenarikanDana::where('user_id', auth()->id())->where('status', 'berhasil')->sum('nominal');
-        $saldoTersedia = max(0, $totalPemasukan - $totalPengeluaran);
         $recentOrders = \App\Models\Pemesanan::with(['user', 'wisata'])->whereIn('wisata_id', $myWisataIds)->latest()->take(5)->get();
     @endphp
 
@@ -67,12 +65,12 @@
                         <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                             <i class="fas fa-wallet text-lg"></i>
                         </div>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Saldo Tersedia</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Pendapatan</span>
                     </div>
                     <div class="mt-5">
-                        <div class="text-xl font-extrabold text-slate-800 font-brand">Rp {{ number_format($saldoTersedia, 0, ',', '.') }}</div>
+                        <div class="text-xl font-extrabold text-slate-800 font-brand">Rp {{ number_format($totalPemasukan, 0, ',', '.') }}</div>
                         <div class="text-xs text-slate-500 mt-1">
-                            Pemasukan Rp {{ number_format($totalPemasukan, 0, ',', '.') }} &bull; Ditarik Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}
+                            Total Pendapatan Tiket Terbayar
                         </div>
                     </div>
                 </div>
@@ -85,15 +83,12 @@
                 <div>
                     <h3 class="text-xl font-bold font-brand">Aksi Cepat Pengelolaan</h3>
                     <p class="text-xs sm:text-sm text-blue-100 mt-2 leading-relaxed">
-                        Kelola informasi operasional destinasi wisata Anda, pantau pemesanan masuk dari wisatawan secara real-time, tarik saldo pendapatan, dan proses pengajuan refund.
+                        Kelola informasi operasional destinasi wisata Anda, pantau pemesanan masuk dari wisatawan secara real-time, dan proses pengajuan refund.
                     </p>
                 </div>
                 <div class="mt-6 flex flex-wrap gap-2.5">
                     <a href="{{ route('wisata.manage') }}" class="px-4 py-2.5 bg-white text-[#1C3FAA] hover:bg-blue-50 text-xs font-bold rounded-lg shadow transition">
                         Kelola Wisata
-                    </a>
-                    <a href="{{ route('pengelola.penarikan.index') }}" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg shadow transition">
-                        Tarik Dana
                     </a>
                     <a href="{{ route('pemesanan.index') }}" class="px-4 py-2.5 bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold rounded-lg border border-white/20 transition">
                         Pesanan Masuk

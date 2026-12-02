@@ -22,6 +22,9 @@
         <script src="{{ asset('js/theme.js') }}" defer></script>
 
         <style>
+            html {
+                scroll-behavior: smooth;
+            }
             body {
                 font-family: 'Roboto', sans-serif;
             }
@@ -135,11 +138,6 @@
                                class="rubick-menu-item {{ request()->routeIs('pemesanan.*') ? 'rubick-menu-active' : '' }}">
                                 <i class="fas fa-ticket-alt w-5 text-center shrink-0"></i>
                                 <span x-show="sidebarOpen">Data Pemesanan</span>
-                            </a>
-                            <a href="{{ route('pengelola.penarikan.index') }}" title="Penarikan Dana"
-                               class="rubick-menu-item {{ request()->routeIs('pengelola.penarikan.*') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-money-bill-wave w-5 text-center shrink-0"></i>
-                                <span x-show="sidebarOpen">Penarikan Dana</span>
                             </a>
                             <a href="{{ route('laporan.index') }}" title="Laporan Rekap"
                                class="rubick-menu-item {{ request()->routeIs('laporan.*') ? 'rubick-menu-active' : '' }}">
@@ -369,7 +367,7 @@
 
                 <!-- Footer mlaku.io -->
                 <footer class="bg-[#14141F] text-white pt-14 pb-8 border-t border-slate-800">
-                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-white/10 text-sm">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 pb-10 border-b border-white/10 text-sm">
                         <div class="space-y-3">
                             <h4 class="font-brand text-2xl font-extrabold text-white tracking-tight">mlaku.io</h4>
                             <p class="text-slate-300 text-xs leading-relaxed">
@@ -379,31 +377,23 @@
                         <div>
                             <h4 class="font-brand text-base font-bold text-white mb-4">Navigasi</h4>
                             <ul class="space-y-2 text-xs text-slate-300">
-                                <li><a href="{{ route('wisata.index') }}#home" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Beranda</a></li>
-                                <li><a href="{{ route('wisata.index') }}#destinasi" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Destinasi Populer</a></li>
-                                <li><a href="{{ route('wisata.index') }}#about" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Tentang Kami</a></li>
-                                <li><a href="{{ route('wisata.index') }}#services" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Layanan Kami</a></li>
+                                <li><a href="{{ route('wisata.index') }}#home" data-smooth-scroll="home" class="hover:text-white transition inline-flex items-center"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Beranda</a></li>
+                                <li><a href="{{ route('wisata.index') }}#destinasi" data-smooth-scroll="destinasi" class="hover:text-white transition inline-flex items-center"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Destinasi Populer</a></li>
+                                <li><a href="{{ route('wisata.index') }}#about" data-smooth-scroll="about" class="hover:text-white transition inline-flex items-center"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Tentang Kami</a></li>
+                                <li><a href="{{ route('wisata.index') }}#services" data-smooth-scroll="services" class="hover:text-white transition inline-flex items-center"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Layanan Kami</a></li>
                             </ul>
                         </div>
                         <div>
                             <h4 class="font-brand text-base font-bold text-white mb-4">Akun &amp; Bantuan</h4>
                             <ul class="space-y-2 text-xs text-slate-300">
                                 @auth
-                                    <li><a href="{{ route('dashboard') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Dashboard &amp; Tiket Saya</a></li>
-                                    <li><a href="{{ route('profile.edit') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Pengaturan Profil</a></li>
+                                    <li><a href="{{ route('dashboard') }}" class="hover:text-white transition inline-flex items-center"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Dashboard &amp; Tiket Saya</a></li>
+                                    <li><a href="{{ route('profile.edit') }}" class="hover:text-white transition inline-flex items-center"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Pengaturan Profil</a></li>
                                 @else
-                                    <li><a href="{{ route('login') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Login Akun</a></li>
-                                    <li><a href="{{ route('register') }}" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Register Akun</a></li>
+                                    <li><a href="{{ route('login') }}" class="hover:text-white transition inline-flex items-center"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Login Akun</a></li>
+                                    <li><a href="{{ route('register') }}" class="hover:text-white transition inline-flex items-center"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Register Akun</a></li>
                                 @endauth
-                                <li><a href="{{ route('wisata.index') }}#newsletter" class="hover:text-white transition"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Langganan Promo</a></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h4 class="font-brand text-base font-bold text-white mb-4">Hubungi Kami</h4>
-                            <ul class="space-y-2.5 text-xs text-slate-300">
-                                <li><i class="fas fa-map-marker-alt mr-2 text-blue-400"></i> Yogyakarta, Indonesia</li>
-                                <li><i class="fas fa-envelope mr-2 text-blue-400"></i> halo@mlaku.io</li>
-                                <li><i class="fas fa-phone mr-2 text-blue-400"></i> +62 812 3456 7890</li>
+                                <li><a href="{{ route('wisata.index') }}#newsletter" data-smooth-scroll="newsletter" class="hover:text-white transition inline-flex items-center"><i class="fas fa-angle-right mr-1.5 text-blue-400"></i> Langganan Promo</a></li>
                             </ul>
                         </div>
                     </div>
