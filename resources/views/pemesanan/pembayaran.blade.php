@@ -163,72 +163,77 @@
                         </div>
                     @endif
 
-                    <!-- BAGIAN METODE PEMBAYARAN & UPLOAD BUKTI PEMBAYARAN -->
-                    <div class="space-y-4 pt-4 border-t border-gray-100">
-                        <h3 class="text-base font-bold text-gray-900 font-brand">
-                            {{ $pemesanan ? 'Pilih Metode Pembayaran' : '2. Pilih Metode Pembayaran' }}
-                        </h3>
+                    @if ($pemesanan)
+                        <!-- BAGIAN METODE PEMBAYARAN & UPLOAD BUKTI PEMBAYARAN (LANGKAH 2) -->
+                        <div class="space-y-4 pt-4 border-t border-gray-100">
+                            <h3 class="text-base font-bold text-gray-900 font-brand">
+                                Pilih Metode Pembayaran &amp; Upload Bukti
+                            </h3>
 
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                Metode Pembayaran Tersedia <span class="text-red-500">*</span>
-                            </label>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Metode Pembayaran Tersedia <span class="text-red-500">*</span>
+                                </label>
 
-                            <div class="grid grid-cols-1 gap-3">
-                                @foreach ($metodeTersedia as $m)
-                                    @php
-                                        $valString = trim($m['nama']) . ' (' . trim($m['nomor']) . ')';
-                                    @endphp
-                                    <label class="flex items-start space-x-3 p-4 border border-gray-200 rounded-xl cursor-pointer bg-gray-50/50 hover:bg-blue-50/50 hover:border-[#13357B]/40 transition">
-                                        <input type="radio" name="metode_pembayaran" value="{{ $valString }}"
-                                               {{ $selectedMetode === $valString ? 'checked' : '' }}
-                                               class="mt-1 text-[#13357B] focus:ring-[#13357B] metode-radio">
-                                        <div class="flex-1">
-                                            <span class="block text-sm font-bold text-gray-900">{{ $m['nama'] }}</span>
-                                            <span class="block text-xs font-mono text-[#13357B] mt-0.5">{{ $m['nomor'] }}</span>
-                                        </div>
-                                    </label>
-                                @endforeach
+                                <div class="grid grid-cols-1 gap-3">
+                                    @foreach ($metodeTersedia as $m)
+                                        @php
+                                            $valString = trim($m['nama']) . ' (' . trim($m['nomor']) . ')';
+                                        @endphp
+                                        <label class="flex items-start space-x-3 p-4 border border-gray-200 rounded-xl cursor-pointer bg-gray-50/50 hover:bg-blue-50/50 hover:border-[#13357B]/40 transition">
+                                            <input type="radio" name="metode_pembayaran" value="{{ $valString }}"
+                                                   {{ $selectedMetode === $valString ? 'checked' : '' }}
+                                                   class="mt-1 text-[#13357B] focus:ring-[#13357B] metode-radio">
+                                            <div class="flex-1">
+                                                <span class="block text-sm font-bold text-gray-900">{{ $m['nama'] }}</span>
+                                                <span class="block text-xs font-mono text-[#13357B] mt-0.5">{{ $m['nomor'] }}</span>
+                                            </div>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('metode_pembayaran') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                             </div>
-                            @error('metode_pembayaran') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
-                        </div>
 
-                        <div>
-                            <label for="bukti_pembayaran" class="block text-sm font-semibold text-gray-700 mb-1.5">
-                                Upload Foto Bukti Pembayaran <span class="text-red-500">*</span>
-                                <span class="text-xs font-normal text-gray-500">(Wajib saat klik Bayar Sekarang)</span>
-                            </label>
-                            <input type="file" name="bukti_pembayaran" id="bukti_pembayaran"
-                                   accept="image/jpeg,image/png,image/jpg,image/webp"
-                                   class="block w-full text-xs text-gray-600 file:mr-4 file:py-2.5 file:px-5 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#13357B] file:text-white hover:file:bg-blue-900 file:cursor-pointer">
-                            <p class="mt-1 text-[11px] text-gray-500">Format: JPG, JPEG, PNG, atau WEBP (maksimal 2 MB).</p>
-                            @error('bukti_pembayaran') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                            <div>
+                                <label for="bukti_pembayaran" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                                    Upload Foto Bukti Pembayaran <span class="text-red-500">*</span>
+                                    <span class="text-xs font-normal text-gray-500">(Wajib saat klik Bayar Sekarang)</span>
+                                </label>
+                                <input type="file" name="bukti_pembayaran" id="bukti_pembayaran"
+                                       accept="image/jpeg,image/png,image/jpg,image/webp"
+                                       class="block w-full text-xs text-gray-600 file:mr-4 file:py-2.5 file:px-5 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#13357B] file:text-white hover:file:bg-blue-900 file:cursor-pointer">
+                                <p class="mt-1 text-[11px] text-gray-500">Format: JPG, JPEG, PNG, atau WEBP (maksimal 2 MB).</p>
+                                @error('bukti_pembayaran') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
 
-                            <div id="preview-bukti-wrapper" class="hidden mt-3">
-                                <p class="text-xs font-semibold text-gray-600 mb-1">Pratinjau Bukti Pembayaran:</p>
-                                <img id="preview-bukti-img" src="" alt="Pratinjau Bukti Pembayaran"
-                                     class="h-44 w-auto rounded-xl border border-gray-200 shadow-sm object-contain bg-slate-50 p-1">
+                                <div id="preview-bukti-wrapper" class="hidden mt-3">
+                                    <p class="text-xs font-semibold text-gray-600 mb-1">Pratinjau Bukti Pembayaran:</p>
+                                    <img id="preview-bukti-img" src="" alt="Pratinjau Bukti Pembayaran"
+                                         class="h-44 w-auto rounded-xl border border-gray-200 shadow-sm object-contain bg-slate-50 p-1">
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    @endif
 
                     <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-5 border-t border-gray-100">
                         <a href="{{ $pemesanan ? route('wisatawan.dashboard') : route('wisata.show', $wisata) }}"
                            class="w-full sm:w-auto text-center px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold rounded-full transition">
-                            Batal
+                            {{ $pemesanan ? 'Keluar' : 'Batal' }}
                         </a>
 
-                        <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-                            <button type="submit" name="action" value="bayar_nanti" id="btn-bayar-nanti"
-                                    class="w-full sm:w-auto px-6 py-2.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-sm font-bold rounded-full transition">
-                                Bayar Nanti
-                            </button>
+                        @if ($pemesanan)
+                            <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
 
-                            <button type="submit" name="action" value="bayar" id="btn-bayar-sekarang"
+                                <button type="submit" name="action" value="bayar" id="btn-bayar-sekarang"
+                                        class="w-full sm:w-auto px-7 py-2.5 bg-[#13357B] hover:bg-blue-900 text-white text-sm font-bold rounded-full shadow-md transition font-brand uppercase tracking-wider">
+                                    Bayar Sekarang
+                                </button>
+                            </div>
+                        @else
+                            <button type="submit"
                                     class="w-full sm:w-auto px-7 py-2.5 bg-[#13357B] hover:bg-blue-900 text-white text-sm font-bold rounded-full shadow-md transition font-brand uppercase tracking-wider">
-                                Bayar Sekarang
+                                Lanjutkan Pembayaran &rarr;
                             </button>
-                        </div>
+                        @endif
                     </div>
                 </form>
             </div>

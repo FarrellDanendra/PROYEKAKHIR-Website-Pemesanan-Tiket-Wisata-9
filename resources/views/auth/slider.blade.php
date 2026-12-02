@@ -28,7 +28,9 @@
                 @csrf
                 <input type="hidden" name="form_type" value="register">
                 <h1>Buat Akun Baru</h1>
-                <input type="text" name="name" placeholder="Nama Lengkap" value="{{ old('form_type') === 'register' ? old('name') : '' }}" required autofocus autocomplete="name" />
+                <input type="text" name="name" id="register-name" placeholder="Nama Lengkap" value="{{ old('form_type') === 'register' ? old('name') : '' }}"
+                       pattern="[A-Za-z\s.'\-,]+" title="Nama lengkap hanya boleh berisi huruf, spasi, dan tanda baca nama yang wajar."
+                       required autofocus autocomplete="name" />
                 @if (old('form_type') === 'register' || ($activePanel ?? 'login') === 'register')
                     @error('name')
                         <div class="error-message">{{ $message }}</div>
