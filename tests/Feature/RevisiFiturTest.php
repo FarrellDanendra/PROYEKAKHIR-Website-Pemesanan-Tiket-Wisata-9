@@ -648,4 +648,66 @@ class RevisiFiturTest extends TestCase
             ->assertRedirect();
         $this->assertDatabaseMissing('testimonis', ['id' => $testi1->id]);
     }
+
+    public function test_dynamic_payment_page_initial_state_and_upload_validation(): void
+    {
+        Storage::fake('public');
+
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola, [
+            'harga_tiket' => 50000,
+            'metode_pembayaran' => [
+                ['nama' => 'Transfer Bank (BCA)', 'nomor' => '1234567890 a/n Pengelola'],
+                ['nama' => 'QRIS', 'nomor' => 'Scan QRIS Resmi Wisata'],
+            ],
+        ]);
+
+        $pemesanan = new Pemesanan([
+            'kode_tiket' => 'TKT-DYN001',
+            'wisata_id' => $wisata->id,
+            'nama_pemesan' => 'Budi Santoso',
+            'email_pemesan' => 'budi@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Sleman',
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 2,
+            'total_harga' => 100000,
+            'status' => 'pending',
+            'batas_bayar' => Carbon::now()->addMinutes(5),
+        ]);
+        $pemesanan->user_id = $wisatawan->id;
+        $pemesanan->save();
+
+        $page = $this->actingAs($wisatawan)->get(route('pemesanan.pay', $pemesanan));
+        $page->assertOk();
+        $page->assertSee('Transfer Bank (BCA)');
+        $page->assertSee('QRIS');
+        $page->assertSee('id="detail-pembayaran-box"', false);
+        $page->assertSee('id="upload-bukti-section"', false);
+        $page->assertSee('id="btn-bayar-sekarang"', false);
+        $page->assertSee('disabled', false);
+
+        // Pastikan nomor rekening tidak muncul sebagai teks langsung di kotak pilihan metode
+        $html = $page->getContent();
+        $this->assertMatchesRegularExpression('/id="upload-bukti-section"\s+class="hidden/', $html);
+        $this->assertMatchesRegularExpression('/id="detail-pembayaran-box"\s+class="hidden/', $html);
+
+        // Submit tanpa bukti pembayaran ditolak
+        $missingProof = $this->actingAs($wisatawan)->post(route('pemesanan.pay.process', $pemesanan), [
+            'action' => 'bayar',
+            'metode_pembayaran' => 'Transfer Bank (BCA) (1234567890 a/n Pengelola)',
+        ]);
+        $missingProof->assertSessionHasErrors(['bukti_pembayaran']);
+
+        // Submit dengan metode valid & bukti pembayaran berhasil
+        $validPay = $this->actingAs($wisatawan)->post(route('pemesanan.pay.process', $pemesanan), [
+            'action' => 'bayar',
+            'metode_pembayaran' => 'Transfer Bank (BCA) (1234567890 a/n Pengelola)',
+            'bukti_pembayaran' => UploadedFile::fake()->image('bukti-transfer.jpg'),
+        ]);
+        $validPay->assertRedirect(route('wisatawan.dashboard'));
+        $pemesanan->refresh();
+        $this->assertSame('proses', $pemesanan->status);
+    }
 }

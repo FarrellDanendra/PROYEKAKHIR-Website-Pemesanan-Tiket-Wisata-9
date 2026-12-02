@@ -164,8 +164,8 @@
                     @endif
 
                     @if ($pemesanan)
-                        <!-- BAGIAN METODE PEMBAYARAN & UPLOAD BUKTI PEMBAYARAN (LANGKAH 2) -->
-                        <div class="space-y-4 pt-4 border-t border-gray-100">
+                        <!-- BAGIAN METODE PEMBAYARAN & UPLOAD BUKTI PEMBAYARAN (LANGKAH 2 - DINAMIS BERTAHAP) -->
+                        <div class="space-y-5 pt-4 border-t border-gray-100">
                             <h3 class="text-base font-bold text-gray-900 font-brand">
                                 Pilih Metode Pembayaran &amp; Upload Bukti
                             </h3>
@@ -175,18 +175,24 @@
                                     Metode Pembayaran Tersedia <span class="text-red-500">*</span>
                                 </label>
 
-                                <div class="grid grid-cols-1 gap-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="metode-list">
                                     @foreach ($metodeTersedia as $m)
                                         @php
-                                            $valString = trim($m['nama']) . ' (' . trim($m['nomor']) . ')';
+                                            $namaMetode = trim($m['nama']);
+                                            $nomorMetode = trim($m['nomor']);
+                                            $valString = $namaMetode . ' (' . $nomorMetode . ')';
+                                            $isQris = stripos($namaMetode, 'qris') !== false;
                                         @endphp
-                                        <label class="flex items-start space-x-3 p-4 border border-gray-200 rounded-xl cursor-pointer bg-gray-50/50 hover:bg-blue-50/50 hover:border-[#13357B]/40 transition">
+                                        <label class="metode-card flex items-center space-x-3 p-4 border rounded-xl cursor-pointer transition {{ $selectedMetode === $valString ? 'bg-blue-50/70 border-[#13357B] ring-1 ring-[#13357B]' : 'border-gray-200 bg-gray-50/50 hover:bg-blue-50/50 hover:border-[#13357B]/40' }}">
                                             <input type="radio" name="metode_pembayaran" value="{{ $valString }}"
+                                                   data-nama="{{ $namaMetode }}"
+                                                   data-nomor="{{ $nomorMetode }}"
+                                                   data-is-qris="{{ $isQris ? '1' : '0' }}"
                                                    {{ $selectedMetode === $valString ? 'checked' : '' }}
-                                                   class="mt-1 text-[#13357B] focus:ring-[#13357B] metode-radio">
-                                            <div class="flex-1">
-                                                <span class="block text-sm font-bold text-gray-900">{{ $m['nama'] }}</span>
-                                                <span class="block text-xs font-mono text-[#13357B] mt-0.5">{{ $m['nomor'] }}</span>
+                                                   class="text-[#13357B] focus:ring-[#13357B] metode-radio">
+                                            <div class="flex-1 flex items-center justify-between gap-2">
+                                                <span class="block text-sm font-bold text-gray-900">{{ $namaMetode }}</span>
+                                                <i class="fas {{ $isQris ? 'fa-qrcode' : 'fa-university' }} text-[#13357B]/70 text-sm"></i>
                                             </div>
                                         </label>
                                     @endforeach
@@ -194,13 +200,59 @@
                                 @error('metode_pembayaran') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                             </div>
 
-                            <div>
+                            <!-- Kotak Instruksi Detail Tujuan Pembayaran (Dinamis saat metode dipilih) -->
+                            <div id="detail-pembayaran-box"
+                                 class="{{ $selectedMetode ? '' : 'hidden' }} p-5 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+                                <div class="flex items-center justify-between gap-2 border-b border-blue-200/70 pb-2.5">
+                                    <div>
+                                        <p class="text-[11px] uppercase font-bold tracking-wider text-[#13357B]">
+                                            Instruksi Tujuan Pembayaran
+                                        </p>
+                                        <h4 id="detail-metode-nama" class="text-base font-extrabold text-gray-900 font-brand"></h4>
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-white text-emerald-700 border border-emerald-200 shadow-sm">
+                                        Total: Rp {{ number_format($totalHarga, 0, ',', '.') }}
+                                    </span>
+                                </div>
+
+                                <!-- Detail Rekening / Nomor Tujuan (Non-QRIS) -->
+                                <div id="detail-non-qris" class="hidden space-y-2.5">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-white rounded-xl border border-blue-100 shadow-sm">
+                                        <div class="space-y-0.5">
+                                            <p class="text-[11px] uppercase font-semibold text-gray-400">Nomor Rekening / Tujuan</p>
+                                            <p id="detail-nomor-tujuan" class="text-base font-mono font-extrabold text-[#13357B]"></p>
+                                            <p id="detail-atas-nama" class="text-xs font-semibold text-gray-600 hidden"></p>
+                                        </div>
+                                        <button type="button" id="btn-salin-nomor"
+                                                class="px-4 py-2 bg-[#13357B] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-sm transition inline-flex items-center justify-center gap-1.5 shrink-0">
+                                            <i class="far fa-copy"></i>
+                                            <span id="label-salin-nomor">Salin Nomor</span>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs text-gray-600">
+                                        Silakan transfer sesuai total tagihan ke nomor tujuan di atas, lalu unggah foto bukti transfer pada formulir di bawah ini.
+                                    </p>
+                                </div>
+
+                                <!-- Detail Kode QRIS (QRIS) -->
+                                <div id="detail-qris" class="hidden flex-col items-center text-center space-y-2.5 py-2">
+                                    <div id="qris-qrcode-box" class="p-3 bg-white rounded-2xl border border-blue-200 shadow-sm inline-block"></div>
+                                    <p id="detail-qris-info" class="text-xs font-semibold text-[#13357B]"></p>
+                                    <p class="text-xs text-gray-600 max-w-md">
+                                        Pindai kode QRIS di atas melalui aplikasi e-wallet atau mobile banking Anda, lalu unggah foto bukti pembayaran di bawah ini.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Bagian Upload Foto Bukti Pembayaran (Muncul setelah metode dipilih) -->
+                            <div id="upload-bukti-section" class="{{ $selectedMetode ? '' : 'hidden' }} pt-2">
                                 <label for="bukti_pembayaran" class="block text-sm font-semibold text-gray-700 mb-1.5">
                                     Upload Foto Bukti Pembayaran <span class="text-red-500">*</span>
                                     <span class="text-xs font-normal text-gray-500">(Wajib saat klik Bayar Sekarang)</span>
                                 </label>
                                 <input type="file" name="bukti_pembayaran" id="bukti_pembayaran"
                                        accept="image/jpeg,image/png,image/jpg,image/webp"
+                                       {{ $selectedMetode ? 'required' : '' }}
                                        class="block w-full text-xs text-gray-600 file:mr-4 file:py-2.5 file:px-5 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#13357B] file:text-white hover:file:bg-blue-900 file:cursor-pointer">
                                 <p class="mt-1 text-[11px] text-gray-500">Format: JPG, JPEG, PNG, atau WEBP (maksimal 2 MB).</p>
                                 @error('bukti_pembayaran') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
@@ -224,7 +276,8 @@
                             <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
 
                                 <button type="submit" name="action" value="bayar" id="btn-bayar-sekarang"
-                                        class="w-full sm:w-auto px-7 py-2.5 bg-[#13357B] hover:bg-blue-900 text-white text-sm font-bold rounded-full shadow-md transition font-brand uppercase tracking-wider">
+                                        {{ $selectedMetode ? '' : 'disabled' }}
+                                        class="w-full sm:w-auto px-7 py-2.5 bg-[#13357B] hover:bg-blue-900 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-full shadow-md transition font-brand uppercase tracking-wider">
                                     Bayar Sekarang
                                 </button>
                             </div>
@@ -313,24 +366,141 @@
         }
 
         const radios = document.querySelectorAll('.metode-radio');
-        const btnBayarNanti = document.getElementById('btn-bayar-nanti');
         const btnBayarSekarang = document.getElementById('btn-bayar-sekarang');
+        const detailBox = document.getElementById('detail-pembayaran-box');
+        const detailNama = document.getElementById('detail-metode-nama');
+        const detailNonQris = document.getElementById('detail-non-qris');
+        const detailNomorTujuan = document.getElementById('detail-nomor-tujuan');
+        const detailAtasNama = document.getElementById('detail-atas-nama');
+        const detailQris = document.getElementById('detail-qris');
+        const qrisQrBox = document.getElementById('qris-qrcode-box');
+        const detailQrisInfo = document.getElementById('detail-qris-info');
+        const uploadBuktiSection = document.getElementById('upload-bukti-section');
+        const btnSalinNomor = document.getElementById('btn-salin-nomor');
+        const labelSalinNomor = document.getElementById('label-salin-nomor');
 
-        if (btnBayarNanti) {
-            btnBayarNanti.addEventListener('click', function () {
-                radios.forEach((r) => r.required = false);
-                if (buktiInput) buktiInput.required = false;
-            });
+        let currentCopyNumber = '';
+
+        function parseNomorDanPemilik(rawNomor) {
+            const text = (rawNomor || '').trim();
+            const matchAn = text.match(/^(.*?)\s+(a\/n\.?\s+.+)$/i);
+            let nomorBagian = matchAn ? matchAn[1].trim() : text;
+            const pemilikBagian = matchAn ? matchAn[2].trim() : '';
+
+            nomorBagian = nomorBagian.replace(/^Rek\s*:\s*/i, '').trim();
+            const copyableMatch = nomorBagian.match(/[0-9][0-9\-\s]{4,}/);
+            const copyable = copyableMatch ? copyableMatch[0].replace(/\s+/g, '') : nomorBagian;
+
+            return {
+                displayNomor: nomorBagian || text,
+                pemilik: pemilikBagian,
+                copyable: copyable,
+            };
         }
 
-        if (btnBayarSekarang) {
-            btnBayarSekarang.addEventListener('click', function () {
-                if (radios.length > 0) radios[0].required = true;
-                if (buktiInput) buktiInput.required = true;
+        function updateMetodeSelection(radio) {
+            if (!radio) return;
+
+            document.querySelectorAll('.metode-card').forEach((card) => {
+                card.classList.remove('bg-blue-50/70', 'border-[#13357B]', 'ring-1', 'ring-[#13357B]');
+                card.classList.add('border-gray-200', 'bg-gray-50/50');
+            });
+            const activeCard = radio.closest('.metode-card');
+            if (activeCard) {
+                activeCard.classList.remove('border-gray-200', 'bg-gray-50/50');
+                activeCard.classList.add('bg-blue-50/70', 'border-[#13357B]', 'ring-1', 'ring-[#13357B]');
+            }
+
+            const nama = radio.dataset.nama || '';
+            const nomor = radio.dataset.nomor || '';
+            const isQris = radio.dataset.isQris === '1';
+
+            if (detailNama) detailNama.textContent = nama;
+            if (detailBox) detailBox.classList.remove('hidden');
+
+            if (isQris) {
+                if (detailNonQris) detailNonQris.classList.add('hidden');
+                if (detailQris) {
+                    detailQris.classList.remove('hidden');
+                    detailQris.classList.add('flex');
+                }
+                if (detailQrisInfo) detailQrisInfo.textContent = nomor;
+                if (qrisQrBox) {
+                    qrisQrBox.innerHTML = '';
+                    const qrPayload = 'QRIS|' + nama + '|' + nomor + '|Rp{{ (int) $totalHarga }}';
+                    if (typeof QRCode !== 'undefined') {
+                        new QRCode(qrisQrBox, {
+                            text: qrPayload,
+                            width: 176,
+                            height: 176,
+                            colorDark: '#13357B',
+                            colorLight: '#ffffff',
+                            correctLevel: QRCode.CorrectLevel.M,
+                        });
+                    } else {
+                        qrisQrBox.textContent = nomor;
+                    }
+                }
+            } else {
+                if (detailQris) {
+                    detailQris.classList.add('hidden');
+                    detailQris.classList.remove('flex');
+                }
+                if (detailNonQris) detailNonQris.classList.remove('hidden');
+
+                const parsed = parseNomorDanPemilik(nomor);
+                currentCopyNumber = parsed.copyable;
+                if (detailNomorTujuan) detailNomorTujuan.textContent = parsed.displayNomor;
+                if (detailAtasNama) {
+                    if (parsed.pemilik) {
+                        detailAtasNama.textContent = parsed.pemilik;
+                        detailAtasNama.classList.remove('hidden');
+                    } else {
+                        detailAtasNama.textContent = '';
+                        detailAtasNama.classList.add('hidden');
+                    }
+                }
+                if (labelSalinNomor) labelSalinNomor.textContent = 'Salin Nomor';
+            }
+
+            if (uploadBuktiSection) uploadBuktiSection.classList.remove('hidden');
+            if (radios.length > 0) radios[0].required = true;
+            if (buktiInput) buktiInput.required = true;
+            if (btnBayarSekarang) btnBayarSekarang.disabled = false;
+        }
+
+        radios.forEach((radio) => {
+            radio.addEventListener('change', function () {
+                if (this.checked) {
+                    updateMetodeSelection(this);
+                }
+            });
+            if (radio.checked) {
+                updateMetodeSelection(radio);
+            }
+        });
+
+        if (btnSalinNomor) {
+            btnSalinNomor.addEventListener('click', function () {
+                if (!currentCopyNumber) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(currentCopyNumber).then(() => {
+                        if (labelSalinNomor) {
+                            labelSalinNomor.textContent = 'Tersalin!';
+                            setTimeout(() => {
+                                labelSalinNomor.textContent = 'Salin Nomor';
+                            }, 2000);
+                        }
+                    });
+                }
             });
         }
     });
     </script>
+
+    @if ($pemesanan)
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    @endif
 
     @if ($pemesanan && $pemesanan->batas_bayar)
         <script>
