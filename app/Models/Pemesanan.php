@@ -36,6 +36,7 @@ class Pemesanan extends Model
         'used_at',
         'verified_by',
         'alasan_refund',
+        'bukti_refund',
         'refund_requested_at',
         'refund_processed_at',
         'catatan',

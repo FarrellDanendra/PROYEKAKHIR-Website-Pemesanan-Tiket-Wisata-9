@@ -5,7 +5,6 @@ use App\Http\Controllers\KategoriWisataController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PemesananController;
-use App\Http\Controllers\PenarikanDanaController;
 use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PromoTiketController;
@@ -71,11 +70,9 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
     // Kategori Wisata (Hanya Admin)
     Route::resource('kategori', KategoriWisataController::class)->middleware('role:admin');
 
-    // Dashboard & Penarikan Dana (Hanya Pengelola)
+    // Dashboard (Hanya Pengelola)
     Route::middleware('role:pengelola')->prefix('pengelola')->name('pengelola.')->group(function () {
         Route::get('/dashboard', fn () => view('pengelola.dashboard'))->name('dashboard');
-        Route::get('/penarikan', [PenarikanDanaController::class, 'index'])->name('penarikan.index');
-        Route::post('/penarikan', [PenarikanDanaController::class, 'store'])->name('penarikan.store');
     });
 
     // Kelola & CRUD Wisata (Hanya Pengelola - definisikan /wisata/create sebelum /wisata/{wisata})
@@ -116,6 +113,9 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
     Route::post('/wisata/{wisata}/testimoni', [TestimoniController::class, 'store'])
         ->middleware('role:wisatawan')
         ->name('wisata.testimoni.store');
+    Route::delete('/testimoni/{testimoni}', [TestimoniController::class, 'destroy'])
+        ->middleware('role:wisatawan')
+        ->name('testimoni.destroy');
 
     // Notifikasi (Admin, Pengelola, Wisatawan - kecuali Petugas)
     Route::middleware('role:admin|pengelola|wisatawan')->prefix('notifikasi')->name('notifikasi.')->group(function () {
