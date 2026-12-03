@@ -12,11 +12,40 @@
                     </p>
                 </div>
 
-                <a href="{{ route('wisata.index') }}#destinasi"
-                   class="px-5 py-2.5 bg-[#13357B] hover:bg-blue-900 text-white text-xs font-bold uppercase tracking-wider rounded-full shadow transition font-brand shrink-0">
-                    + Pesan Tiket Baru
-                </a>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <a href="{{ route('pengajuan-pengelola.create') }}"
+                       class="px-5 py-2.5 bg-white border border-[#13357B]/30 hover:bg-blue-50 text-[#13357B] text-xs font-bold uppercase tracking-wider rounded-full shadow-sm transition font-brand">
+                        <i class="fas fa-briefcase mr-1"></i> Ajukan Jadi Pengelola Wisata
+                    </a>
+                    <a href="{{ route('wisata.index') }}#destinasi"
+                       class="px-5 py-2.5 bg-[#13357B] hover:bg-blue-900 text-white text-xs font-bold uppercase tracking-wider rounded-full shadow transition font-brand">
+                        + Pesan Tiket Baru
+                    </a>
+                </div>
             </div>
+
+            @php
+                $pengajuanSaya = Auth::user()->latestPengajuanPengelola;
+            @endphp
+            @if ($pengajuanSaya && ($pengajuanSaya->isMenunggu() || $pengajuanSaya->isDitolak()))
+                <div class="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 {{ $pengajuanSaya->isMenunggu() ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-rose-50 border-rose-200 text-rose-900' }}">
+                    <div class="text-xs sm:text-sm space-y-0.5">
+                        <div class="font-bold">
+                            Status Pengajuan Pengelola Wisata ({{ $pengajuanSaya->nama_usaha }}):
+                            <span class="uppercase">{{ $pengajuanSaya->statusLabel() }}</span>
+                        </div>
+                        @if ($pengajuanSaya->isDitolak() && $pengajuanSaya->catatan_admin)
+                            <p class="text-xs text-rose-700">Alasan penolakan: {{ $pengajuanSaya->catatan_admin }}</p>
+                        @elseif ($pengajuanSaya->isMenunggu())
+                            <p class="text-xs text-amber-700">Pengajuan Anda sedang diperiksa oleh admin.</p>
+                        @endif
+                    </div>
+                    <a href="{{ route('pengajuan-pengelola.create') }}"
+                       class="px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider shrink-0 {{ $pengajuanSaya->isMenunggu() ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-rose-600 hover:bg-rose-700 text-white' }}">
+                        {{ $pengajuanSaya->isDitolak() ? 'Perbaiki & Ajukan Ulang' : 'Lihat Status' }}
+                    </a>
+                </div>
+            @endif
 
             <!-- Form Filter Pencarian -->
             <div class="bg-white shadow-sm rounded-2xl border border-gray-200 p-6">

@@ -67,6 +67,9 @@
                                                 {{ $w->nama }}
                                             </a>
                                             <span class="text-xs text-slate-500 block truncate max-w-xs">{{ $w->lokasi }}</span>
+                                            @if ($w->jam_operasional)
+                                                <span class="text-[11px] text-slate-400 block mt-0.5"><i class="fas fa-clock mr-1"></i>{{ $w->jam_operasional }}</span>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>

@@ -24,9 +24,11 @@ class WisataResource extends JsonResource
             'deskripsi' => $this->deskripsi,
             'harga_tiket' => (float) $this->harga_tiket,
             'lokasi' => $this->lokasi,
+            'jam_operasional' => $this->jam_operasional,
             'gambar' => $this->gambar,
             'gambar_url' => $this->gambar ? asset('storage/' . $this->gambar) : null,
             'status_buka' => (bool) $this->status_buka,
+            'status_verifikasi' => $this->status_verifikasi,
             'tanggal_buka' => $this->tanggal_buka?->toDateString(),
             'kategori' => new KategoriWisataResource($this->whenLoaded('kategori')),
             'pengelola' => $this->whenLoaded('pengelola', function () {

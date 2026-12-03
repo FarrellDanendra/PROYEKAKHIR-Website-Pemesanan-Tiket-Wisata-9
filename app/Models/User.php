@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -62,5 +63,15 @@ class User extends Authenticatable
     public function pemesanans(): HasMany
     {
         return $this->hasMany(Pemesanan::class, 'user_id');
+    }
+
+    public function pengajuanPengelolas(): HasMany
+    {
+        return $this->hasMany(PengajuanPengelola::class, 'user_id');
+    }
+
+    public function latestPengajuanPengelola(): HasOne
+    {
+        return $this->hasOne(PengajuanPengelola::class, 'user_id')->latestOfMany();
     }
 }

@@ -5,6 +5,7 @@
 
     @php
         $totalWisata = \App\Models\Wisata::count();
+        $pengelolaMenungguVerifikasi = \App\Models\PengajuanPengelola::where('status', \App\Models\PengajuanPengelola::STATUS_MENUNGGU)->count();
         $tiketTerbayar = \App\Models\Pemesanan::whereIn('status', ['paid', 'sudah_digunakan'])->count();
         $refundMenunggu = \App\Models\Pemesanan::where('status', 'refund')->count();
         $totalPengguna = \App\Models\User::count();
@@ -82,6 +83,27 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Antrean Verifikasi Pengelola -->
+        <div>
+            <a href="{{ route('admin.verifikasi-pengelola.index') }}"
+               class="rubick-card rubick-card-hover p-5 flex items-center justify-between gap-4 border-l-4 border-l-[#1C3FAA]">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-[#1C3FAA] flex items-center justify-center shrink-0">
+                        <i class="fas fa-user-check text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-slate-800 font-brand">Verifikasi Pengelola</div>
+                        <div class="text-xs text-slate-500 mt-0.5">
+                            {{ $pengelolaMenungguVerifikasi }} pengajuan wisatawan menunggu verifikasi
+                        </div>
+                    </div>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold {{ $pengelolaMenungguVerifikasi > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600' }} shrink-0">
+                    {{ $pengelolaMenungguVerifikasi }} Menunggu &rarr;
+                </span>
+            </a>
         </div>
 
         <!-- Pengguna Terbaru -->

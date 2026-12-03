@@ -70,4 +70,26 @@ class Notifikasi extends Model
             self::insert($rows);
         }
     }
+
+    public static function kirimKeAdmin(string $judul, string $pesan, ?string $url = null, string $tipe = 'info'): void
+    {
+        $admins = User::whereHas('roles', fn ($q) => $q->where('name', 'admin'))
+            ->pluck('id');
+
+        $now = now();
+        $rows = $admins->map(fn ($uid) => [
+            'user_id' => $uid,
+            'judul' => $judul,
+            'pesan' => $pesan,
+            'url' => $url,
+            'tipe' => $tipe,
+            'is_read' => false,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->all();
+
+        if (! empty($rows)) {
+            self::insert($rows);
+        }
+    }
 }
