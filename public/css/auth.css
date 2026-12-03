@@ -393,6 +393,7 @@ footer a {
 		margin: 0;
 		padding: 20px 16px;
 		justify-content: center;
+		background-attachment: scroll;
 	}
 
 	.container {
@@ -460,6 +461,10 @@ footer a {
 		box-shadow: 0 8px 20px rgba(15, 23, 42, 0.35);
 	}
 
+	form button[type="submit"]:hover {
+		background-color: #1C3FAA;
+	}
+
 	.forgot-password-link {
 		color: #e0f2fe;
 		text-shadow: 0 1px 3px rgba(15, 23, 42, 0.45);
@@ -475,6 +480,15 @@ footer a {
 		padding: 5px 10px;
 		border-radius: 8px;
 		font-weight: 600;
+	}
+
+	.status-message {
+		background-color: rgba(220, 252, 231, 0.95);
+		color: #15803d;
+		padding: 6px 10px;
+		border-radius: 8px;
+		font-weight: 600;
+		width: 100%;
 	}
 
 	.mobile-auth-switch {
