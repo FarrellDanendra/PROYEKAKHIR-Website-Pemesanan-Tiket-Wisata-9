@@ -119,6 +119,8 @@ class WisataController extends Controller
         $wisata->metode_pembayaran = $metodeList;
         $wisata->user_id = $request->user()->id;
         $wisata->slug = Str::slug($validated['nama']) . '-' . Str::lower(Str::random(5));
+        $wisata->status_verifikasi = Wisata::STATUS_DISETUJUI;
+        $wisata->catatan_revisi = null;
 
         if ($request->hasFile('gambar')) {
             $wisata->gambar = $request->file('gambar')->store('wisata', 'public');
@@ -222,6 +224,8 @@ class WisataController extends Controller
         $wisata->fill($validated);
         $wisata->metode_pembayaran = $metodeList;
         $wisata->slug = Str::slug($validated['nama']) . '-' . Str::lower(Str::random(5));
+        $wisata->status_verifikasi = Wisata::STATUS_DISETUJUI;
+        $wisata->catatan_revisi = null;
 
         if ($request->hasFile('gambar')) {
             if ($wisata->gambar && Storage::disk('public')->exists($wisata->gambar)) {

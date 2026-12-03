@@ -96,6 +96,9 @@
                     <!-- Menu Navigasi Sidebar -->
                     <nav class="space-y-1.5">
                         @role('admin')
+                            @php
+                                $pendingPengelolaNav = \App\Models\PengajuanPengelola::where('status', \App\Models\PengajuanPengelola::STATUS_MENUNGGU)->count();
+                            @endphp
                             <a href="{{ route('admin.dashboard') }}" title="Dashboard"
                                class="rubick-menu-item {{ request()->routeIs('admin.dashboard') ? 'rubick-menu-active' : '' }}">
                                 <i class="fas fa-home w-5 text-center shrink-0"></i>
@@ -105,6 +108,16 @@
                                class="rubick-menu-item {{ request()->routeIs('admin.users.*') ? 'rubick-menu-active' : '' }}">
                                 <i class="fas fa-users w-5 text-center shrink-0"></i>
                                 <span x-show="sidebarOpen">Kelola Pengguna</span>
+                            </a>
+                            <a href="{{ route('admin.verifikasi-pengelola.index') }}" title="Verifikasi Pengelola"
+                               class="rubick-menu-item {{ request()->routeIs('admin.verifikasi-pengelola.*') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-user-check w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen" class="flex-1 flex items-center justify-between">
+                                    <span>Verifikasi Pengelola</span>
+                                    @if ($pendingPengelolaNav > 0)
+                                        <span class="ml-2 px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-400 text-slate-900">{{ $pendingPengelolaNav }}</span>
+                                    @endif
+                                </span>
                             </a>
                             <a href="{{ route('kategori.index') }}" title="Kategori"
                                class="rubick-menu-item {{ request()->routeIs('kategori.*') ? 'rubick-menu-active' : '' }}">
@@ -299,6 +312,13 @@
                                                     <i class="fas fa-user-cog w-4 text-center"></i>
                                                     <span>Profil</span>
                                                 </a>
+                                                @role('wisatawan')
+                                                    <a href="{{ route('pengajuan-pengelola.create') }}"
+                                                       class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#13357B] hover:bg-blue-50 transition">
+                                                        <i class="fas fa-briefcase w-4 text-center"></i>
+                                                        <span>Ajukan Pengelola</span>
+                                                    </a>
+                                                @endrole
                                                 <form method="POST" action="{{ route('logout') }}">
                                                     @csrf
                                                     <button type="submit"
@@ -345,6 +365,9 @@
                                     </div>
                                     <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">Dashboard</a>
                                     <a href="{{ route('profile.edit') }}" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">Profil</a>
+                                    @role('wisatawan')
+                                        <a href="{{ route('pengajuan-pengelola.create') }}" class="block px-3 py-2 rounded-lg text-[#13357B] hover:bg-blue-50">Ajukan Jadi Pengelola Wisata</a>
+                                    @endrole
                                     <form method="POST" action="{{ route('logout') }}" class="pt-1">
                                         @csrf
                                         <button type="submit" class="w-full text-left px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">Logout</button>

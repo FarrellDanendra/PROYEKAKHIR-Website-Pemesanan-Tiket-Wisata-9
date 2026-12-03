@@ -15,6 +15,12 @@ class Wisata extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const STATUS_MENUNGGU = 'menunggu';
+
+    public const STATUS_DISETUJUI = 'disetujui';
+
+    public const STATUS_DITOLAK = 'ditolak';
+
     protected $table = 'wisatas';
 
     protected $fillable = [
@@ -26,6 +32,7 @@ class Wisata extends Model
         'harga_tiket',
         'metode_pembayaran',
         'lokasi',
+        'jam_operasional',
         'gambar',
         'status_buka',
         'tanggal_buka',
@@ -47,6 +54,7 @@ class Wisata extends Model
             'tanggal_buka' => 'date',
             'tanggal_tutup_mulai' => 'date',
             'tanggal_tutup_selesai' => 'date',
+            'diverifikasi_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
             'deleted_at' => 'datetime',
@@ -93,6 +101,39 @@ class Wisata extends Model
     }
 
     /**
+     * Scope query untuk hanya mengambil wisata yang sudah disetujui admin.
+     */
+    public function scopeDisetujui(Builder $query): void
+    {
+        $query->where('status_verifikasi', self::STATUS_DISETUJUI);
+    }
+
+    public function isMenungguPersetujuan(): bool
+    {
+        return $this->status_verifikasi === self::STATUS_MENUNGGU;
+    }
+
+    public function isDisetujui(): bool
+    {
+        return $this->status_verifikasi === self::STATUS_DISETUJUI;
+    }
+
+    public function isDitolak(): bool
+    {
+        return $this->status_verifikasi === self::STATUS_DITOLAK;
+    }
+
+    public function statusVerifikasiLabel(): string
+    {
+        return match ($this->status_verifikasi) {
+            self::STATUS_MENUNGGU => 'Menunggu Persetujuan Admin',
+            self::STATUS_DISETUJUI => 'Disetujui (Tayang)',
+            self::STATUS_DITOLAK => 'Ditolak (Perlu Revisi)',
+            default => ucfirst((string) $this->status_verifikasi),
+        };
+    }
+
+    /**
      * Cek apakah destinasi tutup pada tanggal tertentu.
      */
     public function isTutupPadaTanggal(string|Carbon $tanggal): bool
@@ -120,6 +161,11 @@ class Wisata extends Model
     public function pengelola(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function verifikator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh');
     }
 
     public function fasilitas(): BelongsToMany

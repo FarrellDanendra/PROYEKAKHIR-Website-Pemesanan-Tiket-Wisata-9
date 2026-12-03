@@ -35,6 +35,39 @@
                 </a>
             </div>
 
+            @if ($authUser->hasRole('wisatawan'))
+                @php
+                    $pengajuanProfil = $authUser->latestPengajuanPengelola;
+                @endphp
+                <div class="bg-white rounded-2xl border border-blue-200 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="font-brand text-base sm:text-lg font-bold text-slate-900">
+                                Ajukan Jadi Pengelola Wisata
+                            </h2>
+                            @if ($pengajuanProfil)
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $pengajuanProfil->isMenunggu() ? 'bg-amber-100 text-amber-800' : ($pengajuanProfil->isDisetujui() ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700') }}">
+                                    {{ $pengajuanProfil->statusLabel() }}
+                                </span>
+                            @endif
+                        </div>
+                        <p class="text-xs text-slate-500">
+                            Ingin mendaftarkan dan mengelola destinasi wisata Anda sendiri? Lengkapi formulir pengajuan dan dokumen identitas untuk verifikasi admin.
+                        </p>
+                        @if ($pengajuanProfil && $pengajuanProfil->isDitolak() && $pengajuanProfil->catatan_admin)
+                            <p class="text-xs text-rose-600 font-semibold pt-1">
+                                Catatan Admin: {{ $pengajuanProfil->catatan_admin }}
+                            </p>
+                        @endif
+                    </div>
+
+                    <a href="{{ route('pengajuan-pengelola.create') }}"
+                       class="px-5 py-2.5 bg-[#13357B] hover:bg-blue-900 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow transition shrink-0 text-center">
+                        {{ $pengajuanProfil && $pengajuanProfil->isMenunggu() ? 'Lihat Status Pengajuan' : 'Ajukan Jadi Pengelola Wisata' }}
+                    </a>
+                </div>
+            @endif
+
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
                     @include('profile.partials.update-profile-information-form')

@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\VerifikasiPengelolaController;
 use App\Http\Controllers\KategoriWisataController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PemesananController;
+use App\Http\Controllers\PengajuanPengelolaController;
 use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PromoTiketController;
@@ -56,6 +58,10 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.update-role');
         Route::patch('/users/{user}/toggle-block', [AdminUserController::class, 'toggleBlock'])->name('users.toggle-block');
+
+        Route::get('/verifikasi-pengelola', [VerifikasiPengelolaController::class, 'index'])->name('verifikasi-pengelola.index');
+        Route::patch('/verifikasi-pengelola/{pengajuan}/setujui', [VerifikasiPengelolaController::class, 'approve'])->name('verifikasi-pengelola.approve');
+        Route::patch('/verifikasi-pengelola/{pengajuan}/tolak', [VerifikasiPengelolaController::class, 'reject'])->name('verifikasi-pengelola.reject');
     });
 
     // Promo Tiket & Subscriber (Hanya Admin)
@@ -86,10 +92,18 @@ Route::middleware(['auth', 'verified', 'not.blocked'])->group(function () {
         Route::delete('/wisata/{wisata}', [WisataController::class, 'destroy'])->name('wisata.destroy');
     });
 
-    // Dashboard Wisatawan (Halaman Pesanan Saya)
+    // Dashboard Wisatawan (Halaman Pesanan Saya) & Pengajuan Jadi Pengelola Wisata
     Route::middleware('role:wisatawan')->prefix('wisatawan')->name('wisatawan.')->group(function () {
         Route::get('/dashboard', [PemesananController::class, 'wisatawanDashboard'])->name('dashboard');
     });
+
+    Route::middleware('role:wisatawan')->group(function () {
+        Route::get('/ajukan-pengelola', [PengajuanPengelolaController::class, 'create'])->name('pengajuan-pengelola.create');
+        Route::post('/ajukan-pengelola', [PengajuanPengelolaController::class, 'store'])->name('pengajuan-pengelola.store');
+    });
+
+    Route::get('/pengajuan-pengelola/{pengajuan}/dokumen/{jenis}', [PengajuanPengelolaController::class, 'dokumen'])
+        ->name('pengajuan-pengelola.dokumen');
 
     // Role Petugas (hanya input kode tiket, detail tiket terkonfirmasi, riwayat, profile)
     Route::middleware('role:petugas')->prefix('petugas')->name('petugas.')->group(function () {

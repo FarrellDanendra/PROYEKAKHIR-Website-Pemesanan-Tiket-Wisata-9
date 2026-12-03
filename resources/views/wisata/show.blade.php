@@ -23,6 +23,11 @@
                         <p class="text-sm text-gray-500 mt-1 font-medium">
                             Lokasi: {{ $wisata->lokasi }} &bull; Dikelola oleh: {{ $wisata->pengelola->name ?? 'Pengelola' }}
                         </p>
+                        @if ($wisata->jam_operasional)
+                            <p class="text-xs text-[#13357B] mt-1 font-semibold">
+                                <i class="fas fa-clock mr-1"></i> Jam Operasional: {{ $wisata->jam_operasional }}
+                            </p>
+                        @endif
                     </div>
                     <div class="text-left sm:text-right">
                         <span class="text-xs font-bold uppercase tracking-wider text-gray-400 block">Harga Tiket Masuk</span>

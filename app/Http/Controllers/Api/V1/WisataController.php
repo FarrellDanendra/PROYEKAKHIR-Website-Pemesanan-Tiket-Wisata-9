@@ -94,6 +94,7 @@ class WisataController extends Controller
         $wisata->fill($validated);
         $wisata->user_id = $user->id;
         $wisata->slug = Str::slug($validated['nama']) . '-' . Str::lower(Str::random(5));
+        $wisata->status_verifikasi = Wisata::STATUS_DISETUJUI;
 
         if ($request->hasFile('gambar')) {
             $wisata->gambar = $request->file('gambar')->store('wisata', 'public');

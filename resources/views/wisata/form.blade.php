@@ -144,6 +144,20 @@
         <div id="map-picker" class="w-full h-64 rounded-xl border border-slate-300 overflow-hidden shadow-inner z-0"></div>
     </div>
 
+    <!-- Jam Operasional -->
+    <div>
+        <label for="jam_operasional" class="block text-sm font-semibold text-slate-700">
+            Jam Operasional <span class="text-red-500">*</span>
+        </label>
+        <input type="text" name="jam_operasional" id="jam_operasional" required
+               value="{{ old('jam_operasional', $wisata->jam_operasional ?? '') }}"
+               placeholder="Contoh: 08:00 - 17:00 WIB (Setiap Hari)"
+               class="mt-1.5 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
+        @error('jam_operasional')
+            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
+
     <!-- Status Buka & Tanggal Tutup -->
     <div class="p-5 bg-slate-50 rounded-xl space-y-4 border border-slate-200">
         <h4 class="text-sm font-bold text-slate-800">Jadwal Operasional</h4>
