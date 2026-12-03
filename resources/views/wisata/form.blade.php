@@ -41,13 +41,14 @@
         <label for="harga_tiket" class="block text-sm font-semibold text-slate-700">
             Harga Tiket Masuk (Rp) <span class="text-red-500">*</span>
         </label>
-        <input type="number" step="1000" min="0" name="harga_tiket" id="harga_tiket"
-               value="{{ old('harga_tiket', $wisata->harga_tiket ?? '') }}"
+        <input type="number" step="1" min="1" name="harga_tiket" id="harga_tiket" required
+               value="{{ old('harga_tiket', isset($wisata) && $wisata->harga_tiket !== null ? (int) $wisata->harga_tiket : '') }}"
                placeholder="25000"
                class="mt-1.5 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
         @error('harga_tiket')
-            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            <p class="mt-1 text-sm text-red-600 server-wisata-error" data-for="harga_tiket">{{ $message }}</p>
         @enderror
+        <p id="error-harga_tiket" class="mt-1 text-sm text-red-600 hidden"></p>
     </div>
 
     <!-- FITUR METODE PEMBAYARAN DINAMIS -->
@@ -144,17 +145,54 @@
         <div id="map-picker" class="w-full h-64 rounded-xl border border-slate-300 overflow-hidden shadow-inner z-0"></div>
     </div>
 
-    <!-- Jam Operasional -->
+    <!-- Jam Operasional (Pemilih Waktu Otomatis Jam Buka & Jam Tutup) -->
+    @php
+        $jamBukaDefault = '';
+        $jamTutupDefault = '';
+        $rawJamOperasional = old('jam_operasional', $wisata->jam_operasional ?? '');
+        if (is_string($rawJamOperasional) && preg_match('/^\s*([01]?\d|2[0-3]):([0-5]\d)\s*-\s*([01]?\d|2[0-3]):([0-5]\d)/', $rawJamOperasional, $jamMatch)) {
+            $jamBukaDefault = str_pad($jamMatch[1], 2, '0', STR_PAD_LEFT) . ':' . $jamMatch[2];
+            $jamTutupDefault = str_pad($jamMatch[3], 2, '0', STR_PAD_LEFT) . ':' . $jamMatch[4];
+        }
+        $jamBukaVal = old('jam_buka', $jamBukaDefault);
+        $jamTutupVal = old('jam_tutup', $jamTutupDefault);
+    @endphp
     <div>
-        <label for="jam_operasional" class="block text-sm font-semibold text-slate-700">
+        <label class="block text-sm font-semibold text-slate-700 mb-1.5">
             Jam Operasional <span class="text-red-500">*</span>
         </label>
-        <input type="text" name="jam_operasional" id="jam_operasional" required
-               value="{{ old('jam_operasional', $wisata->jam_operasional ?? '') }}"
-               placeholder="Contoh: 08:00 - 17:00 WIB (Setiap Hari)"
-               class="mt-1.5 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
+        <input type="hidden" name="jam_operasional" id="jam_operasional" value="{{ $rawJamOperasional }}">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="jam_buka" class="block text-xs font-medium text-slate-600">
+                    Jam Buka <span class="text-red-500">*</span>
+                </label>
+                <input type="time" name="jam_buka" id="jam_buka" required
+                       value="{{ $jamBukaVal }}"
+                       class="mt-1 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
+                @error('jam_buka')
+                    <p class="mt-1 text-xs text-red-600 server-wisata-error" data-for="jam_buka">{{ $message }}</p>
+                @enderror
+                <p id="error-jam_buka" class="mt-1 text-xs text-red-600 hidden"></p>
+            </div>
+
+            <div>
+                <label for="jam_tutup" class="block text-xs font-medium text-slate-600">
+                    Jam Tutup <span class="text-red-500">*</span>
+                </label>
+                <input type="time" name="jam_tutup" id="jam_tutup" required
+                       value="{{ $jamTutupVal }}"
+                       class="mt-1 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
+                @error('jam_tutup')
+                    <p class="mt-1 text-xs text-red-600 server-wisata-error" data-for="jam_tutup">{{ $message }}</p>
+                @enderror
+                <p id="error-jam_tutup" class="mt-1 text-xs text-red-600 hidden"></p>
+            </div>
+        </div>
+        <p class="mt-1.5 text-xs text-slate-500">Pilih jam buka dan jam tutup destinasi (otomatis tersimpan dalam format HH:MM - HH:MM WIB).</p>
         @error('jam_operasional')
-            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            <p class="mt-1 text-sm text-red-600 server-wisata-error" data-for="jam_operasional">{{ $message }}</p>
         @enderror
     </div>
 
@@ -201,7 +239,8 @@
                            min="{{ date('Y-m-d') }}"
                            value="{{ old('tanggal_tutup_mulai', isset($wisata->tanggal_tutup_mulai) && $wisata->tanggal_tutup_mulai ? $wisata->tanggal_tutup_mulai->format('Y-m-d') : '') }}"
                            class="mt-1 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
-                    @error('tanggal_tutup_mulai') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                    @error('tanggal_tutup_mulai') <p class="text-xs text-red-600 server-wisata-error" data-for="tanggal_tutup_mulai">{{ $message }}</p> @enderror
+                    <p id="error-tanggal_tutup_mulai" class="mt-1 text-xs text-red-600 hidden"></p>
                 </div>
                 <div>
                     <label for="tanggal_tutup_selesai" class="block text-xs font-medium text-slate-600">Sampai Tanggal</label>
@@ -209,7 +248,8 @@
                            min="{{ date('Y-m-d') }}"
                            value="{{ old('tanggal_tutup_selesai', isset($wisata->tanggal_tutup_selesai) && $wisata->tanggal_tutup_selesai ? $wisata->tanggal_tutup_selesai->format('Y-m-d') : '') }}"
                            class="mt-1 block w-full rounded-xl border-slate-300 bg-white text-slate-800 shadow-sm focus:border-[#1C3FAA] focus:ring-[#1C3FAA] sm:text-sm">
-                    @error('tanggal_tutup_selesai') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                    @error('tanggal_tutup_selesai') <p class="text-xs text-red-600 server-wisata-error" data-for="tanggal_tutup_selesai">{{ $message }}</p> @enderror
+                    <p id="error-tanggal_tutup_selesai" class="mt-1 text-xs text-red-600 hidden"></p>
                 </div>
             </div>
         </div>
@@ -296,16 +336,151 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const todayStr = "{{ date('Y-m-d') }}";
+    const hargaInput = document.getElementById('harga_tiket');
+    const jamBukaInput = document.getElementById('jam_buka');
+    const jamTutupInput = document.getElementById('jam_tutup');
+    const jamOperasionalHidden = document.getElementById('jam_operasional');
     const tglMulai = document.getElementById('tanggal_tutup_mulai');
     const tglSelesai = document.getElementById('tanggal_tutup_selesai');
+    const wisataForm = hargaInput ? hargaInput.closest('form') : null;
+
+    function setWisataFieldError(inputEl, message) {
+        if (!inputEl) return true;
+        const errEl = document.getElementById('error-' + inputEl.id);
+        const serverErr = wisataForm ? wisataForm.querySelector('.server-wisata-error[data-for="' + inputEl.id + '"]') : null;
+        if (serverErr) serverErr.classList.add('hidden');
+
+        if (message) {
+            inputEl.setCustomValidity(message);
+            if (errEl) {
+                errEl.textContent = message;
+                errEl.classList.remove('hidden');
+            }
+            return false;
+        }
+
+        inputEl.setCustomValidity('');
+        if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.add('hidden');
+        }
+        return true;
+    }
+
+    function validateHargaTiket() {
+        if (!hargaInput) return true;
+        const raw = hargaInput.value.trim();
+        if (!raw) {
+            return setWisataFieldError(hargaInput, 'Harga Tiket Masuk wajib diisi.');
+        }
+        if (!/^[1-9][0-9]*$/.test(raw)) {
+            return setWisataFieldError(hargaInput, 'Harga Tiket Masuk harus berupa angka bulat positif yang lebih dari 0.');
+        }
+        return setWisataFieldError(hargaInput, '');
+    }
+
+    function validateJamOperasional() {
+        if (!jamBukaInput || !jamTutupInput) return true;
+        const buka = jamBukaInput.value.trim();
+        const tutup = jamTutupInput.value.trim();
+
+        let okBuka = true;
+        let okTutup = true;
+
+        if (!buka) {
+            okBuka = setWisataFieldError(jamBukaInput, 'Jam Buka wajib diisi.');
+        } else {
+            okBuka = setWisataFieldError(jamBukaInput, '');
+        }
+
+        if (!tutup) {
+            okTutup = setWisataFieldError(jamTutupInput, 'Jam Tutup wajib diisi.');
+        } else if (buka && tutup <= buka) {
+            okTutup = setWisataFieldError(jamTutupInput, 'Jam Tutup tidak boleh lebih awal atau sama dengan Jam Buka.');
+        } else {
+            okTutup = setWisataFieldError(jamTutupInput, '');
+        }
+
+        if (jamOperasionalHidden) {
+            jamOperasionalHidden.value = (okBuka && okTutup && buka && tutup) ? `${buka} - ${tutup} WIB` : '';
+        }
+
+        return okBuka && okTutup;
+    }
+
+    function validateTanggalTutup() {
+        if (!tglMulai || !tglSelesai) return true;
+        const mulai = tglMulai.value.trim();
+        const selesai = tglSelesai.value.trim();
+        const minDate = mulai && mulai > todayStr ? mulai : todayStr;
+        tglSelesai.min = minDate;
+
+        let okMulai = true;
+        let okSelesai = true;
+
+        if (!mulai && !selesai) {
+            okMulai = setWisataFieldError(tglMulai, '');
+            okSelesai = setWisataFieldError(tglSelesai, '');
+            return true;
+        }
+
+        if (!mulai && selesai) {
+            okMulai = setWisataFieldError(tglMulai, 'Tanggal Mulai Tutup wajib diisi jika Sampai Tanggal diisi.');
+        } else if (mulai && mulai < todayStr) {
+            okMulai = setWisataFieldError(tglMulai, 'Tanggal Mulai Tutup tidak boleh sebelum hari ini.');
+        } else {
+            okMulai = setWisataFieldError(tglMulai, '');
+        }
+
+        if (mulai && !selesai) {
+            okSelesai = setWisataFieldError(tglSelesai, 'Sampai Tanggal wajib diisi jika Tanggal Mulai Tutup diisi.');
+        } else if (selesai && selesai < todayStr) {
+            okSelesai = setWisataFieldError(tglSelesai, 'Sampai Tanggal tidak boleh sebelum hari ini.');
+        } else if (mulai && selesai && selesai < mulai) {
+            okSelesai = setWisataFieldError(tglSelesai, 'Sampai Tanggal tidak boleh lebih awal dari Tanggal Mulai Tutup.');
+        } else {
+            okSelesai = setWisataFieldError(tglSelesai, '');
+        }
+
+        return okMulai && okSelesai;
+    }
+
+    if (hargaInput) {
+        hargaInput.addEventListener('input', validateHargaTiket);
+        hargaInput.addEventListener('blur', validateHargaTiket);
+    }
+
+    if (jamBukaInput && jamTutupInput) {
+        jamBukaInput.addEventListener('change', validateJamOperasional);
+        jamBukaInput.addEventListener('blur', validateJamOperasional);
+        jamTutupInput.addEventListener('change', validateJamOperasional);
+        jamTutupInput.addEventListener('blur', validateJamOperasional);
+        if (jamBukaInput.value && jamTutupInput.value && jamOperasionalHidden) {
+            jamOperasionalHidden.value = `${jamBukaInput.value} - ${jamTutupInput.value} WIB`;
+        }
+    }
 
     if (tglMulai && tglSelesai) {
-        const syncSelesaiMin = () => {
-            const minDate = tglMulai.value && tglMulai.value > todayStr ? tglMulai.value : todayStr;
-            tglSelesai.min = minDate;
-        };
-        tglMulai.addEventListener('change', syncSelesaiMin);
-        syncSelesaiMin();
+        tglMulai.addEventListener('change', validateTanggalTutup);
+        tglSelesai.addEventListener('change', validateTanggalTutup);
+        const minDate = tglMulai.value && tglMulai.value > todayStr ? tglMulai.value : todayStr;
+        tglSelesai.min = minDate;
+    }
+
+    if (wisataForm) {
+        wisataForm.addEventListener('submit', function (e) {
+            const okHarga = validateHargaTiket();
+            const okJam = validateJamOperasional();
+            const okTgl = validateTanggalTutup();
+            if (!okHarga || !okJam || !okTgl) {
+                e.preventDefault();
+                if (!okHarga && hargaInput) hargaInput.focus();
+                else if (!okJam && jamBukaInput && !jamBukaInput.checkValidity()) jamBukaInput.focus();
+                else if (!okJam && jamTutupInput) jamTutupInput.focus();
+                else if (!okTgl && tglMulai && !tglMulai.checkValidity()) tglMulai.focus();
+                else if (!okTgl && tglSelesai) tglSelesai.focus();
+            }
+        });
     }
 
     const defaultLat = -7.797068;

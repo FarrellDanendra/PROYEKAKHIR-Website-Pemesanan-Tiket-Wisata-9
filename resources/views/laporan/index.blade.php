@@ -52,7 +52,7 @@
 
         <!-- Ringkasan Statistik -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="rubick-card rubick-card-hover p-5 border-l-4 border-[#1C3FAA]">
+            <div class="rubick-card rubick-card-hover p-5 border-l-4 border-[#1C3FAA]" data-aos="fade-up" data-aos-delay="0">
                 <div class="flex items-center justify-between">
                     <p class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Total Destinasi</p>
                     <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1C3FAA] flex items-center justify-center">
@@ -62,7 +62,7 @@
                 <p class="text-2xl font-extrabold text-slate-800 font-brand mt-3">{{ $totalWisata }} Destinasi</p>
             </div>
 
-            <div class="rubick-card rubick-card-hover p-5 border-l-4 border-sky-500">
+            <div class="rubick-card rubick-card-hover p-5 border-l-4 border-sky-500" data-aos="fade-up" data-aos-delay="100">
                 <div class="flex items-center justify-between">
                     <p class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Tiket Terjual</p>
                     <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
@@ -72,7 +72,7 @@
                 <p class="text-2xl font-extrabold text-sky-600 font-brand mt-3">{{ $totalTiket }} Tiket</p>
             </div>
 
-            <div class="rubick-card rubick-card-hover p-5 border-l-4 border-emerald-500">
+            <div class="rubick-card rubick-card-hover p-5 border-l-4 border-emerald-500" data-aos="fade-up" data-aos-delay="200">
                 <div class="flex items-center justify-between">
                     <p class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Total Pendapatan</p>
                     <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -82,7 +82,7 @@
                 <p class="text-xl font-extrabold text-emerald-600 font-brand mt-3">Rp {{ number_format($totalPendapatan, 0, ',', '.') }}</p>
             </div>
 
-            <div class="rubick-card rubick-card-hover p-5 border-l-4 border-amber-500">
+            <div class="rubick-card rubick-card-hover p-5 border-l-4 border-amber-500" data-aos="fade-up" data-aos-delay="300">
                 <div class="flex items-center justify-between">
                     <p class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Refund Berhasil</p>
                     <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -95,7 +95,7 @@
         </div>
 
         <!-- Tabel Rekap Per Kategori -->
-        <div class="rubick-card overflow-hidden">
+        <div class="rubick-card overflow-hidden" data-aos="fade-up" data-aos-delay="100">
             <div class="p-6 border-b border-slate-100">
                 <h3 class="text-lg font-bold text-slate-800 font-brand">
                     Rekapitulasi Penjualan Berdasarkan Kategori Wisata
@@ -140,7 +140,7 @@
         </div>
 
         <!-- Tabel Rekap Per Destinasi Wisata -->
-        <div class="rubick-card overflow-hidden">
+        <div class="rubick-card overflow-hidden" data-aos="fade-up" data-aos-delay="100">
             <div class="p-6 border-b border-slate-100">
                 <h3 class="text-lg font-bold text-slate-800 font-brand">
                     Rekapitulasi Penjualan Per Destinasi Wisata
@@ -197,7 +197,7 @@
         </div>
 
         <!-- Rincian Transaksi Pemasukan -->
-        <div class="rubick-card overflow-hidden">
+        <div class="rubick-card overflow-hidden" data-aos="fade-up" data-aos-delay="100">
             <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <h3 class="text-lg font-bold text-slate-800 font-brand">Rincian Transaksi Tiket Terbayar</h3>

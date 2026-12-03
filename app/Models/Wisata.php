@@ -142,15 +142,100 @@ class Wisata extends Model
             return true;
         }
 
+        $target = Carbon::parse($tanggal)->toDateString();
+
+        if ($this->tanggal_buka && $target < $this->tanggal_buka->toDateString()) {
+            return true;
+        }
+
         if (! $this->tanggal_tutup_mulai) {
             return false;
         }
 
-        $target = Carbon::parse($tanggal)->toDateString();
         $mulai = $this->tanggal_tutup_mulai->toDateString();
         $selesai = $this->tanggal_tutup_selesai ? $this->tanggal_tutup_selesai->toDateString() : $mulai;
 
         return $target >= $mulai && $target <= $selesai;
+    }
+
+    /**
+     * Cek apakah destinasi berstatus buka tetapi tanggal buka operasionalnya masih di masa depan (WIB).
+     */
+    public function isBelumBuka(): bool
+    {
+        return (bool) $this->status_buka
+            && $this->tanggal_buka !== null
+            && $this->tanggal_buka->toDateString() > Carbon::today('Asia/Jakarta')->toDateString();
+    }
+
+    /**
+     * Cek apakah destinasi sedang dalam rentang tutup sementara pada tanggal tertentu (default hari ini WIB).
+     */
+    public function isTutupSementara(string|Carbon|null $tanggal = null): bool
+    {
+        if (! $this->tanggal_tutup_mulai) {
+            return false;
+        }
+
+        $target = $tanggal
+            ? Carbon::parse($tanggal, 'Asia/Jakarta')->toDateString()
+            : Carbon::today('Asia/Jakarta')->toDateString();
+
+        $mulai = $this->tanggal_tutup_mulai->toDateString();
+        $selesai = $this->tanggal_tutup_selesai ? $this->tanggal_tutup_selesai->toDateString() : $mulai;
+
+        return $target >= $mulai && $target <= $selesai;
+    }
+
+    /**
+     * Menentukan label dan kelas warna lencana status operasional berdasarkan hari ini (Asia/Jakarta).
+     *
+     * @return array{key: string, label: string, class: string}
+     */
+    public function statusOperasionalBadge(): array
+    {
+        if (! $this->status_buka) {
+            return [
+                'key' => 'tutup',
+                'label' => 'TUTUP',
+                'class' => 'bg-rose-100 text-rose-700 border border-rose-200',
+            ];
+        }
+
+        if ($this->isBelumBuka()) {
+            return [
+                'key' => 'akan_buka',
+                'label' => 'AKAN BUKA',
+                'class' => 'bg-amber-100 text-amber-800 border border-amber-200',
+            ];
+        }
+
+        if ($this->isTutupSementara()) {
+            return [
+                'key' => 'tutup_sementara',
+                'label' => 'TUTUP SEMENTARA',
+                'class' => 'bg-rose-100 text-rose-700 border border-rose-200',
+            ];
+        }
+
+        return [
+            'key' => 'buka',
+            'label' => 'BUKA',
+            'class' => 'bg-emerald-100 text-emerald-700 border border-emerald-200',
+        ];
+    }
+
+    /**
+     * Tanggal paling awal tiket dapat dipesan (hari ini WIB atau tanggal_buka jika di masa depan).
+     */
+    public function minTanggalPemesanan(): string
+    {
+        $today = Carbon::today('Asia/Jakarta');
+        if ($this->tanggal_buka && $this->tanggal_buka->toDateString() > $today->toDateString()) {
+            return $this->tanggal_buka->toDateString();
+        }
+
+        return $today->toDateString();
     }
 
     public function kategori(): BelongsTo

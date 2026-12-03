@@ -14,6 +14,7 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+        <link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css" />
 
         <!-- Scripts & Styles -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -22,9 +23,6 @@
         <script src="{{ asset('js/theme.js') }}" defer></script>
 
         <style>
-            html {
-                scroll-behavior: smooth;
-            }
             body {
                 font-family: 'Roboto', sans-serif;
             }
@@ -80,21 +78,17 @@
                            sidebarOpen ? 'pr-4' : 'rubick-sidebar-collapsed px-2'
                        ]"
                        class="rubick-sidebar text-white flex-col shrink-0 pb-6 overflow-y-auto rubick-sidebar-scroll md:sticky md:top-5 md:max-h-[calc(100vh-2.5rem)]">
-                    <!-- Brand Header (Tanpa Icon) -->
+                    <!-- Brand Header (Hanya Logo mlaku.io) -->
                     <div class="h-16 flex items-center border-b border-white/10 mb-5 shrink-0"
-                         :class="sidebarOpen ? 'px-4 justify-between' : 'justify-center px-1'">
+                         :class="sidebarOpen ? 'px-4 justify-start' : 'justify-center px-1'">
                         <a href="{{ route('dashboard') }}" class="font-brand text-xl font-extrabold tracking-wide text-white">
                             <span x-show="sidebarOpen">mlaku.io</span>
                             <span x-show="!sidebarOpen" style="display: none;" title="mlaku.io">M</span>
                         </a>
-                        <span x-show="sidebarOpen"
-                              class="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-blue-100">
-                            {{ $user->getRoleNames()->first() ?? 'Staff' }}
-                        </span>
                     </div>
 
                     <!-- Menu Navigasi Sidebar -->
-                    <nav class="space-y-1.5">
+                    <nav class="space-y-1.5 flex-1">
                         @role('admin')
                             @php
                                 $pendingPengelolaNav = \App\Models\PengajuanPengelola::where('status', \App\Models\PengajuanPengelola::STATUS_MENUNGGU)->count();
@@ -171,7 +165,57 @@
                                 <span x-show="sidebarOpen">Check In Tiket</span>
                             </a>
                         @endrole
+
+                        <div class="pt-2 mt-2 border-t border-white/10">
+                            <a href="{{ route('wisata.index') }}" title="Halaman Utama"
+                               class="rubick-menu-item {{ request()->routeIs('wisata.index') ? 'rubick-menu-active' : '' }}">
+                                <i class="fas fa-globe w-5 text-center shrink-0"></i>
+                                <span x-show="sidebarOpen">Halaman Utama</span>
+                            </a>
+                        </div>
                     </nav>
+
+                    <!-- Kartu Akun Glassmorphism di Bagian Bawah Sidebar -->
+                    <div class="mt-6 pt-4 border-t border-white/10 shrink-0">
+                        <div x-show="sidebarOpen"
+                             style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);"
+                             class="rounded-2xl bg-white/15 border border-white/25 p-3.5 shadow-lg space-y-3">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate drop-shadow-sm">{{ $user->name }}</p>
+                                <p class="text-[11px] text-blue-100/90 truncate">{{ $user->email }}</p>
+                            </div>
+                            <div class="flex items-center gap-2 pt-1 border-t border-white/15">
+                                <a href="{{ route('profile.edit') }}"
+                                   class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-[11px] font-semibold transition">
+                                    <i class="fas fa-user-cog text-[10px]"></i>
+                                    <span>Kelola Akun</span>
+                                </a>
+                                <form method="POST" action="{{ route('logout') }}" class="shrink-0">
+                                    @csrf
+                                    <button type="submit"
+                                            title="Logout"
+                                            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-600 text-white text-[11px] font-semibold transition shadow-sm">
+                                        <i class="fas fa-sign-out-alt text-[10px]"></i>
+                                        <span>Logout</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div x-show="!sidebarOpen" style="display: none;" class="flex flex-col items-center gap-2">
+                            <a href="{{ route('profile.edit') }}" title="Kelola Akun"
+                               class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center transition">
+                                <i class="fas fa-user-cog text-xs"></i>
+                            </a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" title="Logout"
+                                        class="w-10 h-10 rounded-xl bg-rose-500/80 hover:bg-rose-600 text-white flex items-center justify-center transition">
+                                    <i class="fas fa-sign-out-alt text-xs"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 </aside>
 
                 <!-- Konten Utama Rubick -->
@@ -191,49 +235,10 @@
                         <div class="flex items-center space-x-3">
                             <x-notifikasi-bell />
 
-                            @unlessrole('petugas')
-                                <a href="{{ route('wisata.index') }}" class="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:text-[#1C3FAA] hover:border-[#1C3FAA]/30 text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
-                                    <i class="fas fa-external-link-alt text-[11px]"></i>
-                                    <span>Situs Publik</span>
-                                </a>
-                            @endunlessrole
-
-                            <!-- Dropdown Profil Bulat (Profil Saya & Logout) -->
-                            <div class="relative" x-data="{ profileOpen: false }" @click.outside="profileOpen = false">
-                                <button type="button"
-                                        @click="profileOpen = !profileOpen"
-                                        class="w-10 h-10 rounded-full bg-[#1C3FAA] hover:bg-blue-800 text-white font-bold text-xs flex items-center justify-center shadow-md ring-2 ring-white transition focus:outline-none"
-                                        title="{{ $user->name }}">
-                                    {{ strtoupper(substr($user->name, 0, 2)) }}
-                                </button>
-
-                                <div x-show="profileOpen" x-transition
-                                     style="display: none;"
-                                     class="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
-                                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-100">
-                                        <p class="text-xs font-bold text-slate-800 truncate">{{ $user->name }}</p>
-                                        <p class="text-[11px] text-slate-500 truncate">{{ $user->email }}</p>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-100 text-[#1C3FAA]">
-                                            {{ $user->getRoleNames()->first() ?? $user->role }}
-                                        </span>
-                                    </div>
-                                    <div class="p-1.5 space-y-1">
-                                        <a href="{{ route('profile.edit') }}"
-                                           class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#1C3FAA] transition">
-                                            <i class="fas fa-user-cog w-4 text-center"></i>
-                                            <span>Profil Saya</span>
-                                        </a>
-                                        <form method="POST" action="{{ route('logout') }}">
-                                            @csrf
-                                            <button type="submit"
-                                                    class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition text-left">
-                                                <i class="fas fa-sign-out-alt w-4 text-center"></i>
-                                                <span>Keluar (Logout)</span>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
+                            <!-- Lencana Status Role Pengguna -->
+                            <span class="px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-[#1C3FAA] border border-blue-200/80 shadow-sm">
+                                {{ $user->getRoleNames()->first() ?? $user->role ?? 'Staff' }}
+                            </span>
                         </div>
                     </header>
 
@@ -353,11 +358,11 @@
 
                         <!-- Mobile Dropdown Menu -->
                         <div x-show="mobileOpen" x-transition style="display: none;" class="md:hidden pb-4 pt-2 border-t border-gray-100 space-y-1 text-sm font-semibold font-brand">
-                            <a href="{{ route('wisata.index') }}#home" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Home</a>
-                            <a href="{{ route('wisata.index') }}#destinasi" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Destinasi</a>
-                            <a href="{{ route('wisata.index') }}#about" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Tentang Kami</a>
-                            <a href="{{ route('wisata.index') }}#services" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Layanan</a>
-                            <a href="{{ route('wisata.index') }}#newsletter" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Langganan</a>
+                            <a href="{{ route('wisata.index') }}#home" data-smooth-scroll="home" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Home</a>
+                            <a href="{{ route('wisata.index') }}#destinasi" data-smooth-scroll="destinasi" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Destinasi</a>
+                            <a href="{{ route('wisata.index') }}#about" data-smooth-scroll="about" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Tentang Kami</a>
+                            <a href="{{ route('wisata.index') }}#services" data-smooth-scroll="services" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Layanan</a>
+                            <a href="{{ route('wisata.index') }}#newsletter" data-smooth-scroll="newsletter" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Langganan</a>
                             @auth
                                 <div class="pt-2 mt-2 border-t border-gray-100">
                                     <div class="px-3 py-1.5 text-xs font-bold text-[#13357B]">
@@ -520,5 +525,18 @@
                 </div>
             @endif
         </div>
+
+        <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (typeof AOS !== 'undefined') {
+                    AOS.init({
+                        once: true,
+                        duration: 800,
+                        offset: 50,
+                    });
+                }
+            });
+        </script>
     </body>
 </html>

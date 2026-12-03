@@ -82,10 +82,20 @@
                                     Rp {{ number_format($w->harga_tiket, 0, ',', '.') }}
                                 </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
-                                    @if ($w->status_buka)
-                                        <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-emerald-100 text-emerald-700">Buka</span>
-                                    @else
-                                        <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-rose-100 text-rose-700">Tutup</span>
+                                    @php
+                                        $statusBadge = $w->statusOperasionalBadge();
+                                    @endphp
+                                    <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase {{ $statusBadge['class'] }}">
+                                        {{ $statusBadge['label'] }}
+                                    </span>
+                                    @if ($statusBadge['key'] === 'akan_buka' && $w->tanggal_buka)
+                                        <span class="block text-[10px] font-semibold text-amber-700 mt-1">
+                                            Mulai {{ $w->tanggal_buka->format('d M Y') }}
+                                        </span>
+                                    @elseif ($statusBadge['key'] === 'tutup_sementara' && $w->tanggal_tutup_mulai)
+                                        <span class="block text-[10px] font-semibold text-rose-600 mt-1">
+                                            s/d {{ ($w->tanggal_tutup_selesai ?? $w->tanggal_tutup_mulai)->format('d M Y') }}
+                                        </span>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 text-center text-xs font-bold text-slate-700 whitespace-nowrap">
