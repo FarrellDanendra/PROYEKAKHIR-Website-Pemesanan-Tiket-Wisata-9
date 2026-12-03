@@ -173,7 +173,7 @@
                     </div>
                 @endif
 
-                @if ($pemesanan->status === 'paid')
+                @if ($pemesanan->status === 'paid' && auth()->user()->hasRole('wisatawan') && $pemesanan->user_id === auth()->id())
                     <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center text-center space-y-3">
                         <p class="text-xs font-bold uppercase tracking-widest text-[#13357B] font-brand">
                             QR Code E-Tiket (Tunjukkan ke Petugas)
@@ -268,7 +268,7 @@
         </div>
     </div>
 
-    @if ($pemesanan->status === 'paid')
+    @if ($pemesanan->status === 'paid' && auth()->user()->hasRole('wisatawan') && $pemesanan->user_id === auth()->id())
         <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
         <script>
         document.addEventListener('DOMContentLoaded', function () {

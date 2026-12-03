@@ -1,12 +1,33 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Smooth Scroll (easeInOutCubic) untuk section di halaman utama
-    function scrollSmoothToSection(targetEl, duration = 750) {
+    let activeScrollRaf = null;
+    let isProgrammaticScroll = false;
+
+    const getNavHeight = () => {
+        const nav = document.querySelector('nav');
+        return nav ? nav.offsetHeight : 80;
+    };
+
+    // Custom Smooth Scroll (easeInOutCubic, 900ms) tanpa konflik CSS scroll-behavior
+    function scrollSmoothToSection(targetEl, duration = 900) {
         if (!targetEl) return;
-        const navHeight = 80;
+
+        if (activeScrollRaf !== null) {
+            cancelAnimationFrame(activeScrollRaf);
+            activeScrollRaf = null;
+        }
+
+        const navHeight = getNavHeight();
         const startY = window.scrollY;
         const targetY = Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY - navHeight);
         const distance = targetY - startY;
-        if (Math.abs(distance) < 2) return;
+
+        if (Math.abs(distance) < 2) {
+            isProgrammaticScroll = false;
+            return;
+        }
+
+        isProgrammaticScroll = true;
+        document.documentElement.style.scrollBehavior = 'auto';
 
         let startTime = null;
         const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -17,14 +38,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const progress = Math.min(elapsed / duration, 1);
             const eased = easeInOutCubic(progress);
 
-            window.scrollTo(0, startY + distance * eased);
+            window.scrollTo({
+                top: startY + distance * eased,
+                behavior: 'instant',
+            });
 
             if (progress < 1) {
-                window.requestAnimationFrame(step);
+                activeScrollRaf = window.requestAnimationFrame(step);
+            } else {
+                activeScrollRaf = null;
+                isProgrammaticScroll = false;
             }
         }
 
-        window.requestAnimationFrame(step);
+        activeScrollRaf = window.requestAnimationFrame(step);
     }
 
     // mlaku.io Navbar Scroll Spy & Smooth Scroll (khusus saat berada di halaman utama)
@@ -47,24 +74,31 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    const navigateToSection = (targetId) => {
+        const targetEl = document.getElementById(targetId);
+        if (!isLandingPage || !targetEl) return false;
+
+        setActiveNav(targetId);
+        history.replaceState(null, '', '#' + targetId);
+        scrollSmoothToSection(targetEl, 900);
+        return true;
+    };
+
     if (navLinks.length > 0) {
         navLinks.forEach((link) => {
             link.addEventListener('click', (e) => {
                 const targetId = link.dataset.navSection;
-                const targetEl = document.getElementById(targetId);
-
-                if (isLandingPage && targetEl) {
+                if (navigateToSection(targetId)) {
                     e.preventDefault();
-                    setActiveNav(targetId);
-                    history.replaceState(null, '', '#' + targetId);
-                    scrollSmoothToSection(targetEl, 750);
                 }
             });
         });
 
         if (isLandingPage) {
             const onScroll = () => {
-                const scrollPos = window.scrollY + 140;
+                if (isProgrammaticScroll) return;
+
+                const scrollPos = window.scrollY + getNavHeight() + 60;
                 let currentId = sections[0].id;
                 for (const sec of sections) {
                     if (sec.el.offsetTop <= scrollPos) {
@@ -80,7 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const hashTarget = document.getElementById(hashId);
                 if (sections.some((s) => s.id === hashId) && hashTarget) {
                     setActiveNav(hashId);
-                    setTimeout(() => scrollSmoothToSection(hashTarget, 750), 80);
+                    setTimeout(() => scrollSmoothToSection(hashTarget, 900), 80);
                 }
             } else {
                 onScroll();
@@ -88,16 +122,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Tombol CTA & Navigasi Footer di halaman utama
+    // Tombol CTA, Mobile Menu, & Navigasi Footer di halaman utama
     document.querySelectorAll('[data-smooth-scroll]').forEach((trigger) => {
         trigger.addEventListener('click', (e) => {
             const targetId = trigger.dataset.smoothScroll;
-            const targetEl = document.getElementById(targetId);
-            if (isLandingPage && targetEl) {
+            if (navigateToSection(targetId)) {
                 e.preventDefault();
-                setActiveNav(targetId);
-                history.replaceState(null, '', '#' + targetId);
-                scrollSmoothToSection(targetEl, 750);
             }
         });
     });

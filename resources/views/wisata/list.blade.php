@@ -3,7 +3,7 @@
         <!-- Grid Vertikal 3 Kolom (Tampil 3 Card Awal, Lainnya Muncul ke Bawah Saat Klik Lihat Lainnya) -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             @foreach ($wisatas as $w)
-                <div @if ($loop->index >= 3) x-show="showAll" x-transition style="display: none;" @endif
+                <div @if ($loop->index >= 3) x-show="showAll" x-transition style="display: none;" @else data-aos="fade-up" data-aos-delay="{{ ($loop->index % 3) * 100 }}" @endif
                      class="flex flex-col justify-between bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden hover:ring-2 hover:ring-travela-navy/40 hover:shadow-xl transition">
                     <a href="{{ route('wisata.show', $w) }}" class="block flex-1 cursor-pointer">
                         <x-kartu-wisata
@@ -18,6 +18,20 @@
                             <p class="text-xs text-gray-400 mt-1">
                                 Pemesanan: {{ $w->pemesanans_count }}x
                             </p>
+
+                            @php
+                                $statusBadge = $w->statusOperasionalBadge();
+                            @endphp
+                            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold uppercase {{ $statusBadge['class'] }}">
+                                    {{ $statusBadge['label'] }}
+                                </span>
+                                @if ($statusBadge['key'] === 'akan_buka' && $w->tanggal_buka)
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                        Mulai Buka pada {{ $w->tanggal_buka->format('d M Y') }}
+                                    </span>
+                                @endif
+                            </div>
 
                             @if (auth()->check() && auth()->user()->hasRole('pengelola'))
                                 <div class="mt-3">

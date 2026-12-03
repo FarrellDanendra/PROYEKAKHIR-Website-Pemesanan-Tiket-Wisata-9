@@ -710,4 +710,342 @@ class RevisiFiturTest extends TestCase
         $pemesanan->refresh();
         $this->assertSame('proses', $pemesanan->status);
     }
+
+    public function test_wisata_create_and_edit_validation_for_harga_jam_and_tanggal_tutup(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $kategori = KategoriWisata::firstOrCreate(
+            ['slug' => 'wisata-alam'],
+            ['nama' => 'Wisata Alam', 'deskripsi' => 'Alam terbuka']
+        );
+
+        // 1. Tolak harga_tiket <= 0, jam_operasional tidak lengkap, dan tanggal tutup tidak berpasangan
+        $invalidCreate = $this->actingAs($pengelola)->post(route('wisata.store'), [
+            'nama' => 'Bukit Bintang',
+            'kategori_wisata_id' => $kategori->id,
+            'harga_tiket' => 0,
+            'lokasi' => 'Gunungkidul',
+            'jam_operasional' => '08:00',
+            'deskripsi' => 'Pemandangan malam indah.',
+            'status_buka' => '1',
+            'tanggal_buka' => Carbon::today()->toDateString(),
+            'tanggal_tutup_mulai' => Carbon::tomorrow()->toDateString(),
+            'tanggal_tutup_selesai' => '',
+            'metode_nama' => ['Transfer Bank (BCA)'],
+            'metode_nomor' => ['1234567890 a/n Pengelola'],
+        ]);
+
+        $invalidCreate->assertSessionHasErrors([
+            'harga_tiket',
+            'jam_operasional',
+            'tanggal_tutup_selesai',
+        ]);
+        $this->assertSame('Bukit Bintang', session()->getOldInput('nama'));
+
+        // 2. Berhasil simpan saat harga > 0, jam format lengkap, dan tanggal tutup kosong (opsional)
+        $validCreate = $this->actingAs($pengelola)->post(route('wisata.store'), [
+            'nama' => 'Bukit Bintang',
+            'kategori_wisata_id' => $kategori->id,
+            'harga_tiket' => 15000,
+            'lokasi' => 'Gunungkidul',
+            'jam_operasional' => '08:00 - 17:00 WIB',
+            'deskripsi' => 'Pemandangan malam indah.',
+            'status_buka' => '1',
+            'tanggal_buka' => Carbon::today()->toDateString(),
+            'tanggal_tutup_mulai' => '',
+            'tanggal_tutup_selesai' => '',
+            'metode_nama' => ['Transfer Bank (BCA)'],
+            'metode_nomor' => ['1234567890 a/n Pengelola'],
+        ]);
+
+        $validCreate->assertRedirect(route('wisata.manage'));
+        $wisata = Wisata::where('nama', 'Bukit Bintang')->firstOrFail();
+
+        // 3. Edit wisata: tolak jika tanggal_tutup_selesai < tanggal_tutup_mulai atau harga negatif/huruf
+        $invalidUpdate = $this->actingAs($pengelola)->put(route('wisata.update', $wisata), [
+            'nama' => 'Bukit Bintang Update',
+            'kategori_wisata_id' => $kategori->id,
+            'harga_tiket' => -5000,
+            'lokasi' => 'Gunungkidul',
+            'jam_operasional' => 'bebas',
+            'deskripsi' => 'Pemandangan malam indah.',
+            'status_buka' => '1',
+            'tanggal_buka' => Carbon::today()->toDateString(),
+            'tanggal_tutup_mulai' => Carbon::today()->addDays(5)->toDateString(),
+            'tanggal_tutup_selesai' => Carbon::today()->addDays(2)->toDateString(),
+            'metode_nama' => ['Transfer Bank (BCA)'],
+            'metode_nomor' => ['1234567890 a/n Pengelola'],
+        ]);
+
+        $invalidUpdate->assertSessionHasErrors([
+            'harga_tiket',
+            'jam_operasional',
+            'tanggal_tutup_selesai',
+        ]);
+
+        // 4. Edit wisata berhasil dengan tanggal tutup berpasangan yang valid
+        $validUpdate = $this->actingAs($pengelola)->put(route('wisata.update', $wisata), [
+            'nama' => 'Bukit Bintang Update',
+            'kategori_wisata_id' => $kategori->id,
+            'harga_tiket' => 20000,
+            'lokasi' => 'Gunungkidul',
+            'jam_operasional' => '09:00 - 21:00 WIB',
+            'deskripsi' => 'Pemandangan malam indah.',
+            'status_buka' => '1',
+            'tanggal_buka' => Carbon::today()->toDateString(),
+            'tanggal_tutup_mulai' => Carbon::today()->addDays(2)->toDateString(),
+            'tanggal_tutup_selesai' => Carbon::today()->addDays(4)->toDateString(),
+            'metode_nama' => ['Transfer Bank (BCA)'],
+            'metode_nomor' => ['1234567890 a/n Pengelola'],
+        ]);
+
+        $validUpdate->assertRedirect(route('wisata.manage'));
+        $wisata->refresh();
+        $this->assertSame('Bukit Bintang Update', $wisata->nama);
+        $this->assertSame('09:00 - 21:00 WIB', $wisata->jam_operasional);
+    }
+
+    public function test_wisata_jam_buka_and_jam_tutup_time_pickers_combine_and_split(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $kategori = KategoriWisata::firstOrCreate(
+            ['slug' => 'wisata-alam'],
+            ['nama' => 'Wisata Alam', 'deskripsi' => 'Alam terbuka']
+        );
+
+        // Halaman create menampilkan input type="time" untuk Jam Buka dan Jam Tutup
+        $createPage = $this->actingAs($pengelola)->get(route('wisata.create'));
+        $createPage->assertOk();
+        $createPage->assertSee('type="time" name="jam_buka"', false);
+        $createPage->assertSee('type="time" name="jam_tutup"', false);
+
+        // Jam Tutup <= Jam Buka harus ditolak
+        $invalidTime = $this->actingAs($pengelola)->post(route('wisata.store'), [
+            'nama' => 'Taman Kota',
+            'kategori_wisata_id' => $kategori->id,
+            'harga_tiket' => 10000,
+            'lokasi' => 'Yogyakarta',
+            'jam_buka' => '17:00',
+            'jam_tutup' => '08:00',
+            'deskripsi' => 'Taman kota asri.',
+            'status_buka' => '1',
+            'tanggal_buka' => Carbon::today()->toDateString(),
+            'metode_nama' => ['Transfer Bank (BCA)'],
+            'metode_nomor' => ['1234567890 a/n Pengelola'],
+        ]);
+        $invalidTime->assertSessionHasErrors(['jam_tutup']);
+
+        // Jam Buka 08:00 & Jam Tutup 17:00 otomatis digabung menjadi "08:00 - 17:00 WIB"
+        $validTime = $this->actingAs($pengelola)->post(route('wisata.store'), [
+            'nama' => 'Taman Kota',
+            'kategori_wisata_id' => $kategori->id,
+            'harga_tiket' => 10000,
+            'lokasi' => 'Yogyakarta',
+            'jam_buka' => '08:00',
+            'jam_tutup' => '17:00',
+            'deskripsi' => 'Taman kota asri.',
+            'status_buka' => '1',
+            'tanggal_buka' => Carbon::today()->toDateString(),
+            'metode_nama' => ['Transfer Bank (BCA)'],
+            'metode_nomor' => ['1234567890 a/n Pengelola'],
+        ]);
+        $validTime->assertRedirect(route('wisata.manage'));
+
+        $wisata = Wisata::where('nama', 'Taman Kota')->firstOrFail();
+        $this->assertSame('08:00 - 17:00 WIB', $wisata->jam_operasional);
+
+        // Halaman edit memecah kembali "08:00 - 17:00 WIB" ke input Jam Buka dan Jam Tutup
+        $editPage = $this->actingAs($pengelola)->get(route('wisata.edit', $wisata));
+        $editPage->assertOk();
+        $editPage->assertSee('value="08:00"', false);
+        $editPage->assertSee('value="17:00"', false);
+    }
+
+    public function test_jadwal_operasional_syncs_between_pengelola_catalog_detail_and_checkout(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $kategori = KategoriWisata::firstOrCreate(
+            ['slug' => 'wisata-alam'],
+            ['nama' => 'Wisata Alam', 'deskripsi' => 'Alam terbuka']
+        );
+
+        // 1. Buat wisata dengan status_buka = false (unchecked)
+        $this->actingAs($pengelola)->post(route('wisata.store'), [
+            'nama' => 'Wisata Tutup Umum',
+            'kategori_wisata_id' => $kategori->id,
+            'harga_tiket' => 25000,
+            'lokasi' => 'Sleman',
+            'jam_buka' => '08:00',
+            'jam_tutup' => '17:00',
+            'deskripsi' => 'Sedang tutup umum.',
+            'tanggal_buka' => Carbon::today()->toDateString(),
+            'metode_nama' => ['Transfer Bank (BCA)'],
+            'metode_nomor' => ['1234567890 a/n Pengelola'],
+        ])->assertRedirect(route('wisata.manage'));
+
+        $wisata = Wisata::where('nama', 'Wisata Tutup Umum')->firstOrFail();
+        $this->assertFalse($wisata->status_buka);
+
+        $detailClosed = $this->actingAs($wisatawan)->get(route('wisata.show', $wisata));
+        $detailClosed->assertOk();
+        $detailClosed->assertSee('Status: Tutup');
+        $detailClosed->assertSee('Destinasi Sedang Tutup');
+
+        $this->actingAs($wisatawan)->get(route('pemesanan.checkout', [
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+        ]))->assertRedirect(route('wisata.show', $wisata));
+
+        // 2. Edit wisata menjadi buka, namun tanggal_buka = 5 hari ke depan & tutup sementara hari ke-7 s/d ke-8
+        $bukaDate = Carbon::today()->addDays(5)->toDateString();
+        $tutupMulai = Carbon::today()->addDays(7)->toDateString();
+        $tutupSelesai = Carbon::today()->addDays(8)->toDateString();
+
+        $this->actingAs($pengelola)->put(route('wisata.update', $wisata), [
+            'nama' => 'Wisata Tutup Umum',
+            'kategori_wisata_id' => $kategori->id,
+            'harga_tiket' => 25000,
+            'lokasi' => 'Sleman',
+            'jam_buka' => '08:00',
+            'jam_tutup' => '17:00',
+            'deskripsi' => 'Buka lima hari lagi.',
+            'status_buka' => '1',
+            'tanggal_buka' => $bukaDate,
+            'tanggal_tutup_mulai' => $tutupMulai,
+            'tanggal_tutup_selesai' => $tutupSelesai,
+            'metode_nama' => ['Transfer Bank (BCA)'],
+            'metode_nomor' => ['1234567890 a/n Pengelola'],
+        ])->assertRedirect(route('wisata.manage'));
+
+        $wisata->refresh();
+        $this->assertTrue($wisata->status_buka);
+        $this->assertSame($bukaDate, $wisata->tanggal_buka->toDateString());
+
+        $expectedLabel = 'Mulai Buka pada ' . Carbon::parse($bukaDate)->format('d M Y');
+
+        // Katalog & Detail menampilkan pemberitahuan Mulai Buka pada [Tanggal Buka] dan mengunci min kalender
+        $catalog = $this->get(route('wisata.index'));
+        $catalog->assertOk();
+        $catalog->assertSee($expectedLabel);
+
+        $detailFuture = $this->actingAs($wisatawan)->get(route('wisata.show', $wisata));
+        $detailFuture->assertOk();
+        $detailFuture->assertSee($expectedLabel);
+        $detailFuture->assertSee('min="' . $bukaDate . '"', false);
+
+        // Tanggal sebelum tanggal_buka ditolak saat checkout
+        $this->actingAs($wisatawan)->get(route('pemesanan.checkout', [
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+        ]))->assertRedirect(route('wisata.show', $wisata));
+
+        // Tanggal dalam rentang tutup sementara juga ditolak
+        $this->actingAs($wisatawan)->get(route('pemesanan.checkout', [
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => $tutupMulai,
+            'jumlah_tiket' => 1,
+        ]))->assertRedirect(route('wisata.show', $wisata));
+
+        // Tanggal pada tanggal_buka (di luar tutup sementara) diizinkan
+        $this->actingAs($wisatawan)->get(route('pemesanan.checkout', [
+            'wisata_id' => $wisata->id,
+            'tanggal_kunjungan' => $bukaDate,
+            'jumlah_tiket' => 1,
+        ]))->assertOk();
+    }
+
+    public function test_status_badge_logic_on_manage_and_public_catalog(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $todayJakarta = Carbon::today('Asia/Jakarta');
+
+        // 1. status_buka = false -> TUTUP
+        $wTutup = $this->createWisata($pengelola, [
+            'nama' => 'Badge Tutup',
+            'status_buka' => false,
+            'tanggal_buka' => $todayJakarta->toDateString(),
+        ]);
+
+        // 2. status_buka = true, tanggal_buka di masa depan -> AKAN BUKA
+        $wAkanBuka = $this->createWisata($pengelola, [
+            'nama' => 'Badge Akan Buka',
+            'status_buka' => true,
+            'tanggal_buka' => $todayJakarta->copy()->addDays(3)->toDateString(),
+        ]);
+
+        // 3. status_buka = true, tanggal_buka <= hari ini, dalam rentang tutup sementara -> TUTUP SEMENTARA
+        $wTutupSementara = $this->createWisata($pengelola, [
+            'nama' => 'Badge Tutup Sementara',
+            'status_buka' => true,
+            'tanggal_buka' => $todayJakarta->copy()->subDays(2)->toDateString(),
+            'tanggal_tutup_mulai' => $todayJakarta->toDateString(),
+            'tanggal_tutup_selesai' => $todayJakarta->copy()->addDays(2)->toDateString(),
+        ]);
+
+        // 4. status_buka = true, tanggal_buka <= hari ini, tidak tutup sementara -> BUKA
+        $wBuka = $this->createWisata($pengelola, [
+            'nama' => 'Badge Buka',
+            'status_buka' => true,
+            'tanggal_buka' => $todayJakarta->toDateString(),
+        ]);
+
+        $this->assertSame('TUTUP', $wTutup->statusOperasionalBadge()['label']);
+        $this->assertSame('AKAN BUKA', $wAkanBuka->statusOperasionalBadge()['label']);
+        $this->assertSame('TUTUP SEMENTARA', $wTutupSementara->statusOperasionalBadge()['label']);
+        $this->assertSame('BUKA', $wBuka->statusOperasionalBadge()['label']);
+
+        $manage = $this->actingAs($pengelola)->get(route('wisata.manage'));
+        $manage->assertOk();
+        $manage->assertSee('TUTUP');
+        $manage->assertSee('AKAN BUKA');
+        $manage->assertSee('TUTUP SEMENTARA');
+        $manage->assertSee('BUKA');
+
+        $catalog = $this->get(route('wisata.index'));
+        $catalog->assertOk();
+        $catalog->assertSee('AKAN BUKA');
+        $catalog->assertSee('TUTUP SEMENTARA');
+        $catalog->assertSee('BUKA');
+    }
+
+    public function test_qr_code_eticket_hidden_for_pengelola_but_visible_for_wisatawan(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+        $wisata = $this->createWisata($pengelola, ['harga_tiket' => 50000]);
+
+        $pemesanan = new Pemesanan([
+            'kode_tiket' => 'TKT-QR0001',
+            'wisata_id' => $wisata->id,
+            'nama_pemesan' => 'Budi Santoso',
+            'email_pemesan' => 'budi@gmail.com',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Sleman',
+            'metode_pembayaran' => 'Transfer Bank (BCA)',
+            'bukti_pembayaran' => 'bukti-pembayaran/contoh.jpg',
+            'tanggal_kunjungan' => Carbon::tomorrow()->toDateString(),
+            'jumlah_tiket' => 1,
+            'total_harga' => 50000,
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+        $pemesanan->user_id = $wisatawan->id;
+        $pemesanan->save();
+
+        // Wisatawan pemilik tiket melihat QR Code E-Tiket
+        $wisatawanView = $this->actingAs($wisatawan)->get(route('pemesanan.show', $pemesanan));
+        $wisatawanView->assertOk();
+        $wisatawanView->assertSee('QR Code E-Tiket (Tunjukkan ke Petugas)');
+        $wisatawanView->assertSee('id="ticket-qrcode"', false);
+
+        // Pengelola melihat Foto Bukti Pembayaran, tetapi TIDAK melihat QR Code E-Tiket
+        $pengelolaView = $this->actingAs($pengelola)->get(route('pemesanan.show', $pemesanan));
+        $pengelolaView->assertOk();
+        $pengelolaView->assertSee('Foto Bukti Pembayaran');
+        $pengelolaView->assertDontSee('QR Code E-Tiket (Tunjukkan ke Petugas)');
+        $pengelolaView->assertDontSee('id="ticket-qrcode"', false);
+    }
 }

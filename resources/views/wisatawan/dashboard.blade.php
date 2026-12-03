@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="bg-gray-50 py-10 px-4 sm:px-6 lg:px-8 min-h-[calc(100vh-200px)]">
         <div class="max-w-7xl mx-auto space-y-6">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4" data-aos="fade-up">
                 <div>
                     <span class="text-xs uppercase font-bold tracking-widest text-[#13357B] font-brand">Dashboard Wisatawan</span>
                     <h2 class="font-brand font-extrabold text-2xl sm:text-3xl text-gray-900 leading-tight">
@@ -48,7 +48,7 @@
             @endif
 
             <!-- Form Filter Pencarian -->
-            <div class="bg-white shadow-sm rounded-2xl border border-gray-200 p-6">
+            <div class="bg-white shadow-sm rounded-2xl border border-gray-200 p-6" data-aos="fade-up" data-aos-delay="100">
                 <form action="{{ route('wisatawan.dashboard') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                     <div>
                         <label for="tanggal" class="block text-xs font-bold uppercase tracking-wider text-gray-500">Tanggal Kunjungan</label>
@@ -87,7 +87,7 @@
             </div>
 
             <!-- Tabel Pemesanan Saya -->
-            <div class="bg-white shadow-sm rounded-2xl border border-gray-200 overflow-x-auto">
+            <div class="bg-white shadow-sm rounded-2xl border border-gray-200 overflow-x-auto" data-aos="fade-up" data-aos-delay="150">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-slate-50">
                         <tr>

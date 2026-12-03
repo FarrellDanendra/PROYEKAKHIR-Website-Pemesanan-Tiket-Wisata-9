@@ -1,7 +1,7 @@
 <x-app-layout>
     <!-- Hero Banner mlaku.io -->
     <section id="home" class="travela-hero text-white py-24 md:py-32 px-4 sm:px-6 lg:px-8 relative">
-        <div class="max-w-4xl mx-auto text-center space-y-5">
+        <div class="max-w-4xl mx-auto text-center space-y-5" data-aos="fade-up">
             <span class="text-xs sm:text-sm uppercase tracking-[0.25em] text-blue-200 font-bold block font-brand">
                 Jelajahi Nusantara Bersama mlaku.io
             </span>
@@ -21,7 +21,7 @@
     </section>
 
     <!-- Overlapping Blue Pill Search Bar (Tanpa Filter Buka) -->
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20" data-aos="fade-up" data-aos-delay="100">
         <div class="bg-travela-navy/95 backdrop-blur-md rounded-3xl md:rounded-full p-4 md:p-5 shadow-2xl border border-white/20">
             <form action="{{ route('wisata.index') }}#destinasi" method="GET" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                 <div class="md:col-span-5">
@@ -69,7 +69,7 @@
 
     <!-- Destinasi Wisata Populer -->
     <section id="destinasi" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div class="text-center mb-10">
+        <div class="text-center mb-10" data-aos="fade-up">
             <span class="section-title-line">Destination</span>
             <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 font-brand mt-2">
                 Destinasi Wisata Populer
@@ -77,7 +77,7 @@
         </div>
 
         <!-- Category Filter Pills -->
-        <div class="flex flex-wrap justify-center gap-2.5 mb-10">
+        <div class="flex flex-wrap justify-center gap-2.5 mb-10" data-aos="fade-up" data-aos-delay="100">
             <a href="{{ route('wisata.index') }}#destinasi"
                class="px-6 py-2 rounded-full text-xs font-bold font-brand uppercase tracking-wider transition border {{ !request('kategori_id') ? 'bg-[#13357B] text-white border-[#13357B] shadow-md' : 'bg-white text-[#13357B] border-[#13357B]/30 hover:bg-[#13357B] hover:border-[#13357B] hover:text-white' }}">
                 Semua
@@ -97,16 +97,16 @@
     </section>
 
     <!-- Tentang Kami Section (mlaku.io) -->
-    <section id="about" class="bg-white py-16 border-t border-gray-100">
+    <section id="about" class="bg-white py-16 border-t border-gray-100 overflow-hidden">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div class="lg:col-span-5">
+            <div class="lg:col-span-5" data-aos="fade-right">
                 <div class="about-frame rounded-xl overflow-hidden shadow-xl">
                     <img src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80"
                          alt="Tentang mlaku.io"
                          class="w-full h-[380px] object-cover">
                 </div>
             </div>
-            <div class="lg:col-span-7 space-y-5">
+            <div class="lg:col-span-7 space-y-5" data-aos="fade-left" data-aos-delay="100">
                 <div class="flex items-center space-x-3">
                     <span class="text-xs uppercase font-bold tracking-widest text-travela-navy font-brand">Tentang Kami</span>
                     <span class="w-10 h-0.5 bg-travela-navy"></span>
@@ -156,7 +156,7 @@
     <!-- Layanan Pemesanan Tiket Wisata Section -->
     <section id="services" class="bg-gray-50 py-16 border-t border-gray-100">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-12">
+            <div class="text-center mb-12" data-aos="fade-up">
                 <span class="section-title-line">Layanan</span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 font-brand mt-2">
                     Keunggulan Pemesanan Tiket di mlaku.io
@@ -164,7 +164,7 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="service-card bg-white rounded-2xl p-6 flex items-center justify-between gap-5 shadow-sm">
+                <div class="service-card bg-white rounded-2xl p-6 flex items-center justify-between gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="0">
                     <div class="text-right flex-1">
                         <h4 class="text-lg font-bold text-gray-900 font-brand">Booking Tiket Wisata Online</h4>
                         <p class="text-xs text-gray-500 mt-1 leading-relaxed">
@@ -176,7 +176,7 @@
                     </div>
                 </div>
 
-                <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm">
+                <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="100">
                     <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
                         <i class="fas fa-qrcode text-3xl text-[#13357B] service-icon"></i>
                     </div>
@@ -188,7 +188,7 @@
                     </div>
                 </div>
 
-                <div class="service-card bg-white rounded-2xl p-6 flex items-center justify-between gap-5 shadow-sm">
+                <div class="service-card bg-white rounded-2xl p-6 flex items-center justify-between gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="200">
                     <div class="text-right flex-1">
                         <h4 class="text-lg font-bold text-gray-900 font-brand">Metode Pembayaran Lengkap</h4>
                         <p class="text-xs text-gray-500 mt-1 leading-relaxed">
@@ -200,7 +200,7 @@
                     </div>
                 </div>
 
-                <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm">
+                <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="300">
                     <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
                         <i class="fas fa-undo-alt text-3xl text-[#13357B] service-icon"></i>
                     </div>
@@ -217,7 +217,7 @@
 
     <!-- Newsletter / Berlangganan Promo Section -->
     <section id="newsletter" class="travela-newsletter-bg text-white py-16 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-3xl mx-auto text-center space-y-4">
+        <div class="max-w-3xl mx-auto text-center space-y-4" data-aos="fade-up">
             <span class="text-xs uppercase font-bold tracking-widest text-blue-200 font-brand">Berlangganan Promo</span>
             <h2 class="text-3xl font-extrabold font-brand">Dapatkan Info &amp; Kode Promo Wisata</h2>
             <p class="text-xs sm:text-sm text-blue-100 leading-relaxed">

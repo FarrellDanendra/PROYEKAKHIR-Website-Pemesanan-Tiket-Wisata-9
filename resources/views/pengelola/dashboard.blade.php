@@ -21,7 +21,7 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div class="rubick-card rubick-card-hover p-5">
+                <div class="rubick-card rubick-card-hover p-5" data-aos="fade-up" data-aos-delay="0">
                     <div class="flex items-center justify-between">
                         <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1C3FAA] flex items-center justify-center">
                             <i class="fas fa-map-marker-alt text-lg"></i>
@@ -34,7 +34,7 @@
                     </div>
                 </div>
 
-                <div class="rubick-card rubick-card-hover p-5">
+                <div class="rubick-card rubick-card-hover p-5" data-aos="fade-up" data-aos-delay="100">
                     <div class="flex items-center justify-between">
                         <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                             <i class="fas fa-ticket-alt text-lg"></i>
@@ -47,7 +47,7 @@
                     </div>
                 </div>
 
-                <div class="rubick-card rubick-card-hover p-5">
+                <div class="rubick-card rubick-card-hover p-5" data-aos="fade-up" data-aos-delay="200">
                     <div class="flex items-center justify-between">
                         <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
                             <i class="fas fa-undo-alt text-lg"></i>
@@ -60,7 +60,7 @@
                     </div>
                 </div>
 
-                <div class="rubick-card rubick-card-hover p-5">
+                <div class="rubick-card rubick-card-hover p-5" data-aos="fade-up" data-aos-delay="300">
                     <div class="flex items-center justify-between">
                         <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                             <i class="fas fa-wallet text-lg"></i>
@@ -79,7 +79,7 @@
 
         <!-- Quick Action & Recent Orders -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-5 bg-[#1C3FAA] text-white rounded-2xl p-6 shadow-md flex flex-col justify-between">
+            <div class="lg:col-span-5 bg-[#1C3FAA] text-white rounded-2xl p-6 shadow-md flex flex-col justify-between" data-aos="fade-up" data-aos-delay="100">
                 <div>
                     <h3 class="text-xl font-bold font-brand">Aksi Cepat Pengelolaan</h3>
                     <p class="text-xs sm:text-sm text-blue-100 mt-2 leading-relaxed">
@@ -99,7 +99,7 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-7">
+            <div class="lg:col-span-7" data-aos="fade-up" data-aos-delay="200">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-base font-bold text-slate-800 font-brand">Pesanan Masuk Terbaru</h3>
                     <a href="{{ route('pemesanan.index') }}" class="text-xs font-semibold text-[#1C3FAA] hover:underline">Lihat Semua</a>

@@ -23,7 +23,7 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div class="rubick-card rubick-card-hover p-5">
+                <div class="rubick-card rubick-card-hover p-5" data-aos="fade-up" data-aos-delay="0">
                     <div class="flex items-center justify-between">
                         <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1C3FAA] flex items-center justify-center">
                             <i class="fas fa-map-marked-alt text-lg"></i>
@@ -38,7 +38,7 @@
                     </div>
                 </div>
 
-                <div class="rubick-card rubick-card-hover p-5">
+                <div class="rubick-card rubick-card-hover p-5" data-aos="fade-up" data-aos-delay="100">
                     <div class="flex items-center justify-between">
                         <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                             <i class="fas fa-ticket-alt text-lg"></i>
@@ -53,7 +53,7 @@
                     </div>
                 </div>
 
-                <div class="rubick-card rubick-card-hover p-5">
+                <div class="rubick-card rubick-card-hover p-5" data-aos="fade-up" data-aos-delay="200">
                     <div class="flex items-center justify-between">
                         <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                             <i class="fas fa-undo-alt text-lg"></i>
@@ -68,7 +68,7 @@
                     </div>
                 </div>
 
-                <div class="rubick-card rubick-card-hover p-5">
+                <div class="rubick-card rubick-card-hover p-5" data-aos="fade-up" data-aos-delay="300">
                     <div class="flex items-center justify-between">
                         <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                             <i class="fas fa-users text-lg"></i>
@@ -107,7 +107,7 @@
         </div>
 
         <!-- Pengguna Terbaru -->
-        <div>
+        <div data-aos="fade-up" data-aos-delay="100">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-base font-bold text-slate-800 font-brand">Pengguna Terbaru</h3>
                 <a href="{{ route('admin.users.index') }}" class="text-xs font-semibold text-[#1C3FAA] hover:underline">Kelola Pengguna &rarr;</a>

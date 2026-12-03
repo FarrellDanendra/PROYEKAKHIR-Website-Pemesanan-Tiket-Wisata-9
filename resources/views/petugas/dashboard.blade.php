@@ -15,7 +15,7 @@
         </div>
 
         <!-- Form Filter Pencarian -->
-        <div class="rubick-card p-6">
+        <div class="rubick-card p-6" data-aos="fade-up" data-aos-delay="50">
             <form action="{{ route('petugas.dashboard') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 <div>
                     <label for="tanggal" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Tanggal Kunjungan</label>
@@ -54,7 +54,7 @@
         </div>
 
         <!-- Tabel Riwayat -->
-        <div class="rubick-card overflow-hidden">
+        <div class="rubick-card overflow-hidden" data-aos="fade-up" data-aos-delay="100">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200">
                     <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
