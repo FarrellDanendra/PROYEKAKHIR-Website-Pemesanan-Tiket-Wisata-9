@@ -150,8 +150,7 @@ Seluruh akun bawaan dari `UserSeeder` menggunakan kata sandi: **`password`**
 
 | No | Nama | NIM | Role / Kontribusi |
 | :-: | :--- | :--- | :--- |
-| 1 | *FARRELL DANENDRA RAFIF BUSTOMI* | *250441100015* | *(Bagian yang dikerjakan)* |
-| 2 | *FITRIYAS* | *250441100146* | *(Bagian yang dikerjakan)* |
-| 3 | *RAHMAD WILLYADI RAMADHAN* | *250441100093* | *(Bagian yang dikerjakan)* |
+| 1 | *FARRELL DANENDRA RAFIF BUSTOMI* | *250441100015* | *Mengerjakan setup awal project Laravel 13, struktur database (migration, model, factory, dan seeder), middleware, serta komponen kartu wisata. Mengembangkan fitur jadwal tutup, peta lokasi, metode pembayaran per wisata, promo tiket, newsletter, testimoni, dan notifikasi. Juga mengerjakan redesain tema website, login/register slider, tampilan responsif mobile, serta perbaikan sistem upload gambar dan dokumen agar kompatibel dengan Vercel* |
+| 2 | *FITRIYAS* | *250441100146* | *Mengembangkan RESTful API v1 menggunakan Laravel Sanctum beserta halaman klien API (/klien-api) dengan Fetch API. Menyempurnakan alur pembayaran bertahap, fitur refund, laporan rekap, dan penghapusan ulasan. Juga mengerjakan validasi form, desain login/register dengan konsep glassmorphism, perbaikan tampilan dashboard, serta pengujian fitur.* |
+| 3 | *RAHMAD WILLYADI RAMADHAN* | *250441100093* | *Memasang sistem login/register menggunakan Laravel Breeze dan pembagian empat role dengan Spatie Permission. Mengembangkan CRUD kategori dan wisata, validasi form, sistem pemesanan tiket, invoice PDF dengan QR Code, check-in petugas loket, serta manajemen dan pemblokiran pengguna oleh admin. Juga mengembangkan pengajuan dan verifikasi pengelola wisata, pengujian sistem, konfigurasi deployment ke Vercel dan Supabase, serta dokumentasi README.md.* |
 
-*(Silakan lengkapi nama, NIM, dan link hosting sebelum pengumpulan akhir repository.)*
