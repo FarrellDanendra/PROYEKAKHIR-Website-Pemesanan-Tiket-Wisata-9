@@ -579,9 +579,11 @@ class PemesananController extends Controller
         ]);
 
         if ($validated['decision'] === 'setujui') {
-            $buktiRefundPath = $request->file('bukti_refund')->store('bukti-refund', 'public');
+            $buktiRefundFile = $request->file('bukti_refund');
+            $mimeRefund = $buktiRefundFile->getMimeType() ?: 'image/jpeg';
+            $buktiRefundPath = 'data:' . $mimeRefund . ';base64,' . base64_encode(file_get_contents($buktiRefundFile->getRealPath()));
 
-            if ($pemesanan->bukti_refund && Storage::disk('public')->exists($pemesanan->bukti_refund)) {
+            if ($pemesanan->bukti_refund && ! Str::startsWith($pemesanan->bukti_refund, 'data:') && Storage::disk('public')->exists($pemesanan->bukti_refund)) {
                 Storage::disk('public')->delete($pemesanan->bukti_refund);
             }
 

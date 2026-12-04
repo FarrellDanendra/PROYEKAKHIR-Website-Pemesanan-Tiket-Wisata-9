@@ -5,7 +5,12 @@
             <!-- Banner Foto Besar (Tanpa Label Kategori & Tanpa Label Buka/Tutup) -->
             <div class="relative w-full h-80 sm:h-96 bg-slate-100 overflow-hidden" data-aos="fade-in">
                 @if ($wisata->gambar)
-                    <img src="{{ asset('storage/' . $wisata->gambar) }}" alt="{{ $wisata->nama }}" class="w-full h-full object-cover">
+                    @php
+                        $bannerSrc = \Illuminate\Support\Str::startsWith($wisata->gambar, ['data:', 'http://', 'https://'])
+                            ? $wisata->gambar
+                            : asset('storage/' . $wisata->gambar);
+                    @endphp
+                    <img src="{{ $bannerSrc }}" alt="{{ $wisata->nama }}" class="w-full h-full object-cover">
                 @else
                     <div class="w-full h-full flex items-center justify-center text-slate-400 bg-slate-100">
                         <span class="text-sm font-medium">Foto Destinasi Belum Tersedia</span>
@@ -418,12 +423,18 @@
                             @if (is_array($testi->media) && count($testi->media) > 0)
                                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                                     @foreach ($testi->media as $m)
+                                        @php
+                                            $mediaPath = $m['path'] ?? '';
+                                            $mediaSrc = \Illuminate\Support\Str::startsWith($mediaPath, ['data:', 'http://', 'https://'])
+                                                ? $mediaPath
+                                                : asset('storage/' . $mediaPath);
+                                        @endphp
                                         @if (($m['type'] ?? '') === 'video')
                                             <video controls class="w-full h-32 object-cover rounded-xl border border-gray-200 bg-black">
-                                                <source src="{{ asset('storage/' . $m['path']) }}">
+                                                <source src="{{ $mediaSrc }}">
                                             </video>
                                         @else
-                                            <img src="{{ asset('storage/' . $m['path']) }}" alt="Foto Testimoni" class="w-full h-32 object-cover rounded-xl border border-gray-200">
+                                            <img src="{{ $mediaSrc }}" alt="Foto Testimoni" class="w-full h-32 object-cover rounded-xl border border-gray-200">
                                         @endif
                                     @endforeach
                                 </div>

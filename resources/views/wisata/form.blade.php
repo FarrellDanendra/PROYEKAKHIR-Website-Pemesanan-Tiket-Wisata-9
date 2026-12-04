@@ -298,8 +298,13 @@
             Foto / Banner Wisata
         </label>
         @if (isset($wisata) && $wisata->gambar)
+            @php
+                $formImgSrc = \Illuminate\Support\Str::startsWith($wisata->gambar, ['data:', 'http://', 'https://'])
+                    ? $wisata->gambar
+                    : asset('storage/' . $wisata->gambar);
+            @endphp
             <div class="my-2">
-                <img src="{{ asset('storage/' . $wisata->gambar) }}" alt="{{ $wisata->nama }}" class="h-32 w-auto object-cover rounded-xl border border-slate-200">
+                <img src="{{ $formImgSrc }}" alt="{{ $wisata->nama }}" class="h-32 w-auto object-cover rounded-xl border border-slate-200">
             </div>
         @endif
         <input type="file" name="gambar" id="gambar" accept="image/*"

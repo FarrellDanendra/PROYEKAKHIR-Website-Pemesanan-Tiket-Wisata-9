@@ -24,9 +24,9 @@ class TestimoniController extends Controller
         $mediaItems = [];
         if ($request->hasFile('media')) {
             foreach ($request->file('media') as $file) {
-                $mime = $file->getMimeType() ?? '';
+                $mime = $file->getMimeType() ?: 'image/jpeg';
                 $type = str_starts_with($mime, 'video/') ? 'video' : 'image';
-                $path = $file->store('testimoni', 'public');
+                $path = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
                 $mediaItems[] = [
                     'type' => $type,
                     'path' => $path,

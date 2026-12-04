@@ -16,7 +16,7 @@
 
     $gambarSrc = null;
     if ($gambar) {
-        $gambarSrc = \Illuminate\Support\Str::startsWith($gambar, ['http://', 'https://'])
+        $gambarSrc = \Illuminate\Support\Str::startsWith($gambar, ['data:', 'http://', 'https://'])
             ? $gambar
             : asset('storage/' . $gambar);
     }

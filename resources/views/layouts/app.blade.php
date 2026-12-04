@@ -166,13 +166,15 @@
                             </a>
                         @endrole
 
-                        <div class="pt-2 mt-2 border-t border-white/10">
-                            <a href="{{ route('wisata.index') }}" title="Halaman Utama"
-                               class="rubick-menu-item {{ request()->routeIs('wisata.index') ? 'rubick-menu-active' : '' }}">
-                                <i class="fas fa-globe w-5 text-center shrink-0"></i>
-                                <span x-show="sidebarOpen">Halaman Utama</span>
-                            </a>
-                        </div>
+                        @unlessrole('petugas')
+                            <div class="pt-2 mt-2 border-t border-white/10">
+                                <a href="{{ route('wisata.index') }}" title="Halaman Utama"
+                                   class="rubick-menu-item {{ request()->routeIs('wisata.index') ? 'rubick-menu-active' : '' }}">
+                                    <i class="fas fa-globe w-5 text-center shrink-0"></i>
+                                    <span x-show="sidebarOpen">Halaman Utama</span>
+                                </a>
+                            </div>
+                        @endunlessrole
                     </nav>
 
                     <!-- Kartu Akun Glassmorphism di Bagian Bawah Sidebar -->

@@ -159,12 +159,17 @@
                 @endif
 
                 @if ($pemesanan->bukti_refund)
+                    @php
+                        $buktiRefundSrc = \Illuminate\Support\Str::startsWith($pemesanan->bukti_refund, ['data:', 'http://', 'https://'])
+                            ? $pemesanan->bukti_refund
+                            : asset('storage/' . $pemesanan->bukti_refund);
+                    @endphp
                     <div class="p-5 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
                         <p class="text-xs font-bold uppercase tracking-widest text-[#13357B] font-brand">
                             Foto Bukti Pembayaran Refund
                         </p>
-                        <a href="{{ asset('storage/' . $pemesanan->bukti_refund) }}" target="_blank" class="inline-block">
-                            <img src="{{ asset('storage/' . $pemesanan->bukti_refund) }}"
+                        <a href="{{ $buktiRefundSrc }}" target="_blank" class="inline-block">
+                            <img src="{{ $buktiRefundSrc }}"
                                  alt="Bukti Pembayaran Refund {{ $pemesanan->kode_tiket }}"
                                  class="max-h-72 w-auto rounded-xl border border-blue-200 bg-white p-1.5 shadow-sm object-contain">
                         </a>

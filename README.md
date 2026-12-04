@@ -1,7 +1,7 @@
 # mlaku.io — Website Pemesanan Tiket Wisata
 
 **Project Akhir UAS Praktikum Pemrograman Berbasis Web Lanjut (PBWL)**  
-**Tema:** 10. Website Pemesanan Tiket Wisata  
+**Tema:** Website Pemesanan Tiket Wisata  
 **Repository:** `PROYEKAKHIR-Website-Pemesanan-Tiket-Wisata-9` (Kelompok 9)
 
 ---
@@ -44,7 +44,7 @@ Aplikasi ini menerapkan sistem autentikasi, otorisasi berbasis role menggunakan 
 ## 2. Link Hosting & Repository
 
 - **Repository GitHub:** [https://github.com/FarrellDanendra/PROYEKAKHIR-Website-Pemesanan-Tiket-Wisata-9](https://github.com/FarrellDanendra/PROYEKAKHIR-Website-Pemesanan-Tiket-Wisata-9)
-- **Link Hosting (Production):** `https://<domain-hosting-kelompok-9>.vercel.app` *(ganti dengan URL deployment aktif kelompok Anda sebelum pengumpulan)*
+- **Link Hosting (Production):** [`https://tiket-pemesanan-wisata.vercel.app`](https://tiket-pemesanan-wisata.vercel.app/wisata)
 
 ---
 
@@ -150,8 +150,8 @@ Seluruh akun bawaan dari `UserSeeder` menggunakan kata sandi: **`password`**
 
 | No | Nama | NIM | Role / Kontribusi |
 | :-: | :--- | :--- | :--- |
-| 1 | *(Isi Nama Anggota 1)* | *(NIM)* | *(Bagian yang dikerjakan)* |
-| 2 | *(Isi Nama Anggota 2)* | *(NIM)* | *(Bagian yang dikerjakan)* |
-| 3 | *(Isi Nama Anggota 3)* | *(NIM)* | *(Bagian yang dikerjakan)* |
+| 1 | *FARRELL DANENDRA RAFIF BUSTOMI* | *250441100015* | *(Bagian yang dikerjakan)* |
+| 2 | *FITRIYAS* | *250441100146* | *(Bagian yang dikerjakan)* |
+| 3 | *RAHMAD WILLYADI RAMADHAN* | *250441100093* | *(Bagian yang dikerjakan)* |
 
 *(Silakan lengkapi nama, NIM, dan link hosting sebelum pengumpulan akhir repository.)*

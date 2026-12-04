@@ -123,7 +123,9 @@ class WisataController extends Controller
         $wisata->catatan_revisi = null;
 
         if ($request->hasFile('gambar')) {
-            $wisata->gambar = $request->file('gambar')->store('wisata', 'public');
+            $file = $request->file('gambar');
+            $mime = $file->getMimeType() ?: 'image/jpeg';
+            $wisata->gambar = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
         }
 
         $wisata->save();
@@ -228,10 +230,12 @@ class WisataController extends Controller
         $wisata->catatan_revisi = null;
 
         if ($request->hasFile('gambar')) {
-            if ($wisata->gambar && Storage::disk('public')->exists($wisata->gambar)) {
+            if ($wisata->gambar && ! Str::startsWith($wisata->gambar, 'data:') && Storage::disk('public')->exists($wisata->gambar)) {
                 Storage::disk('public')->delete($wisata->gambar);
             }
-            $wisata->gambar = $request->file('gambar')->store('wisata', 'public');
+            $file = $request->file('gambar');
+            $mime = $file->getMimeType() ?: 'image/jpeg';
+            $wisata->gambar = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
         }
 
         $wisata->save();

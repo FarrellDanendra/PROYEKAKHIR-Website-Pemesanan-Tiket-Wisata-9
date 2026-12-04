@@ -8,8 +8,9 @@ use App\Models\PengajuanPengelola;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class PengajuanPengelolaController extends Controller
 {
@@ -38,8 +39,11 @@ class PengajuanPengelolaController extends Controller
 
         $validated = $request->validated();
 
-        $ktpPath = $request->file('dokumen_ktp')->store('pengajuan-pengelola/ktp', 'public');
-        $izinPath = $request->file('dokumen_izin')->store('pengajuan-pengelola/izin', 'public');
+        $ktpFile = $request->file('dokumen_ktp');
+        $ktpPath = 'data:' . ($ktpFile->getMimeType() ?: 'image/jpeg') . ';base64,' . base64_encode(file_get_contents($ktpFile->getRealPath()));
+
+        $izinFile = $request->file('dokumen_izin');
+        $izinPath = 'data:' . ($izinFile->getMimeType() ?: 'image/jpeg') . ';base64,' . base64_encode(file_get_contents($izinFile->getRealPath()));
 
         $pengajuan = PengajuanPengelola::create([
             'user_id' => $user->id,
@@ -65,7 +69,7 @@ class PengajuanPengelolaController extends Controller
             ->with('success', 'Pengajuan menjadi Pengelola Wisata berhasil dikirim dan berstatus Menunggu Verifikasi.');
     }
 
-    public function dokumen(Request $request, PengajuanPengelola $pengajuan, string $jenis): StreamedResponse
+    public function dokumen(Request $request, PengajuanPengelola $pengajuan, string $jenis): Response
     {
         $user = $request->user();
         if (! $user->hasRole('admin') && $pengajuan->user_id !== $user->id) {
@@ -78,7 +82,23 @@ class PengajuanPengelolaController extends Controller
             default => null,
         };
 
-        if (! $path || ! Storage::disk('public')->exists($path)) {
+        if (! $path) {
+            abort(404, 'Dokumen tidak ditemukan.');
+        }
+
+        if (Str::startsWith($path, 'data:') && preg_match('/^data:([^;]+);base64,(.+)$/', $path, $matches)) {
+            $binary = base64_decode($matches[2], true);
+            if ($binary === false) {
+                abort(404, 'Dokumen tidak valid.');
+            }
+
+            return response($binary, 200, [
+                'Content-Type' => $matches[1],
+                'Content-Disposition' => 'inline',
+            ]);
+        }
+
+        if (! Storage::disk('public')->exists($path)) {
             abort(404, 'Dokumen tidak ditemukan.');
         }
 
