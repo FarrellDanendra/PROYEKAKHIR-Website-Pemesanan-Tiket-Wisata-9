@@ -13,7 +13,7 @@
 Aplikasi ini menerapkan sistem autentikasi, otorisasi berbasis role menggunakan **Spatie Laravel Permission** (4 role), operasi CRUD penuh, integrasi antarmuka responsif, serta REST API v1 berbasis **Laravel Sanctum**.
 
 ### Teknologi yang Digunakan
-- **Backend:** PHP `^8.3`, Laravel Framework `^13.17`
+- **Backend:** PHP `^8.5`, Laravel Framework `^13.17`
 - **Autentikasi & Otorisasi:** Laravel Breeze `^2.4`, Spatie Laravel Permission `^8.5`, Laravel Sanctum `^4.5`
 - **Dokumen & Tiket:** `barryvdh/laravel-dompdf` (Invoice/E-Ticket PDF), `chillerlan/php-qrcode` (QR Code tiket)
 - **Frontend:** Blade Template, Tailwind CSS `^3.1.0`, Alpine.js `^3.4.2`, Vite `^8.0.0`, CSS kustom (`travela.css`, `admin-rubick.css`, `auth.css`)
