@@ -317,7 +317,9 @@ class PemesananController extends Controller
             'bukti_pembayaran.max' => 'Ukuran foto bukti pembayaran maksimal 2 MB.',
         ]);
 
-        $buktiPath = $request->file('bukti_pembayaran')->store('bukti-pembayaran', 'public');
+        $buktiFile = $request->file('bukti_pembayaran');
+        $mimeType = $buktiFile->getMimeType() ?: 'image/jpeg';
+        $buktiPath = 'data:' . $mimeType . ';base64,' . base64_encode(file_get_contents($buktiFile->getRealPath()));
 
         $berhasil = DB::transaction(function () use ($pemesanan, $validated, $buktiPath) {
             $lockedPemesanan = Pemesanan::where('id', $pemesanan->id)->lockForUpdate()->firstOrFail();
@@ -326,7 +328,7 @@ class PemesananController extends Controller
                 return false;
             }
 
-            if ($lockedPemesanan->bukti_pembayaran && Storage::disk('public')->exists($lockedPemesanan->bukti_pembayaran)) {
+            if ($lockedPemesanan->bukti_pembayaran && ! Str::startsWith($lockedPemesanan->bukti_pembayaran, 'data:') && Storage::disk('public')->exists($lockedPemesanan->bukti_pembayaran)) {
                 Storage::disk('public')->delete($lockedPemesanan->bukti_pembayaran);
             }
 
@@ -342,10 +344,6 @@ class PemesananController extends Controller
         });
 
         if (! $berhasil) {
-            if (Storage::disk('public')->exists($buktiPath)) {
-                Storage::disk('public')->delete($buktiPath);
-            }
-
             return redirect()->route('wisatawan.dashboard')->with('error', 'Pembayaran tidak dapat diproses karena status pesanan telah berubah.');
         }
 

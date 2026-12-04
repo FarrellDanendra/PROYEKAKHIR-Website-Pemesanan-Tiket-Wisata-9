@@ -268,10 +268,6 @@
                                        class="travela-nav-link px-3.5 py-2 rounded-md transition {{ request()->routeIs('wisata.index') ? 'bg-[#13357B] text-white' : 'hover:text-[#13357B]' }}">
                                         Home
                                     </a>
-                                    <a href="{{ route('wisata.index') }}#destinasi" data-nav-section="destinasi"
-                                       class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-[#13357B]">
-                                        Destinasi
-                                    </a>
                                     <a href="{{ route('wisata.index') }}#about" data-nav-section="about"
                                        class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-[#13357B]">
                                         Tentang Kami
@@ -279,6 +275,10 @@
                                     <a href="{{ route('wisata.index') }}#services" data-nav-section="services"
                                        class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-[#13357B]">
                                         Layanan
+                                    </a>
+                                    <a href="{{ route('wisata.index') }}#destinasi" data-nav-section="destinasi"
+                                       class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-[#13357B]">
+                                        Destinasi
                                     </a>
                                     <a href="{{ route('wisata.index') }}#newsletter" data-nav-section="newsletter"
                                        class="travela-nav-link px-3.5 py-2 rounded-md transition hover:text-[#13357B]">
@@ -359,9 +359,9 @@
                         <!-- Mobile Dropdown Menu -->
                         <div x-show="mobileOpen" x-transition style="display: none;" class="md:hidden pb-4 pt-2 border-t border-gray-100 space-y-1 text-sm font-semibold font-brand">
                             <a href="{{ route('wisata.index') }}#home" data-smooth-scroll="home" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Home</a>
-                            <a href="{{ route('wisata.index') }}#destinasi" data-smooth-scroll="destinasi" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Destinasi</a>
                             <a href="{{ route('wisata.index') }}#about" data-smooth-scroll="about" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Tentang Kami</a>
                             <a href="{{ route('wisata.index') }}#services" data-smooth-scroll="services" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Layanan</a>
+                            <a href="{{ route('wisata.index') }}#destinasi" data-smooth-scroll="destinasi" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Destinasi</a>
                             <a href="{{ route('wisata.index') }}#newsletter" data-smooth-scroll="newsletter" @click="mobileOpen = false" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-[#13357B]">Langganan</a>
                             @auth
                                 <div class="pt-2 mt-2 border-t border-gray-100">

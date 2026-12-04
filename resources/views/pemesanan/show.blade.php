@@ -141,12 +141,17 @@
                 </div>
 
                 @if ($pemesanan->bukti_pembayaran)
+                    @php
+                        $buktiSrc = \Illuminate\Support\Str::startsWith($pemesanan->bukti_pembayaran, ['data:', 'http://', 'https://'])
+                            ? $pemesanan->bukti_pembayaran
+                            : asset('storage/' . $pemesanan->bukti_pembayaran);
+                    @endphp
                     <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                         <p class="text-xs font-bold uppercase tracking-widest text-[#13357B] font-brand">
                             Foto Bukti Pembayaran
                         </p>
-                        <a href="{{ asset('storage/' . $pemesanan->bukti_pembayaran) }}" target="_blank" class="inline-block">
-                            <img src="{{ asset('storage/' . $pemesanan->bukti_pembayaran) }}"
+                        <a href="{{ $buktiSrc }}" target="_blank" class="inline-block">
+                            <img src="{{ $buktiSrc }}"
                                  alt="Bukti Pembayaran {{ $pemesanan->kode_tiket }}"
                                  class="max-h-72 w-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm object-contain">
                         </a>

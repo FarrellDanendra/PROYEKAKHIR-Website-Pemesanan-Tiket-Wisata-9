@@ -20,7 +20,126 @@
         </div>
     </section>
 
-    <!-- Overlapping Blue Pill Search Bar (Tanpa Filter Buka) -->
+    <!-- Tentang Kami Section (mlaku.io) -->
+    <section id="about" class="bg-white py-16 border-t border-gray-100 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div class="lg:col-span-5" data-aos="fade-right">
+                <div class="about-frame rounded-xl overflow-hidden shadow-xl">
+                    <img src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80"
+                         alt="Tentang mlaku.io"
+                         class="w-full h-[380px] object-cover">
+                </div>
+            </div>
+            <div class="lg:col-span-7 space-y-5" data-aos="fade-left" data-aos-delay="100">
+                <div class="flex items-center space-x-3">
+                    <span class="text-xs uppercase font-bold tracking-widest text-travela-navy font-brand">Tentang Kami</span>
+                    <span class="w-10 h-0.5 bg-travela-navy"></span>
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 font-brand">
+                    Selamat Datang di <span class="text-travela-navy">mlaku.io</span>
+                </h2>
+                <p class="text-sm text-gray-600 leading-relaxed">
+                    <strong>mlaku.io</strong> adalah platform pemesanan tiket wisata digital yang menghubungkan wisatawan langsung dengan pengelola destinasi terbaik di seluruh Indonesia. Mulai dari memilih tanggal kunjungan, pembayaran online, hingga check-in dengan QR e-ticket di gerbang masuk dapat dilakukan dalam satu tempat.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-sm text-gray-700 font-medium">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-arrow-right text-travela-navy"></i>
+                        <span>E-Ticket Resmi &amp; Terverifikasi QR</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-arrow-right text-travela-navy"></i>
+                        <span>Jadwal Kunjungan Real-Time</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-arrow-right text-travela-navy"></i>
+                        <span>Pembayaran Aman &amp; Beragam Metode</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-arrow-right text-travela-navy"></i>
+                        <span>Invoice PDF Instan Setiap Transaksi</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-arrow-right text-travela-navy"></i>
+                        <span>Pengajuan Refund Transparan</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-arrow-right text-travela-navy"></i>
+                        <span>Kupon Promo Khusus Pelanggan Setia</span>
+                    </div>
+                </div>
+                <div class="pt-4">
+                    <a href="#destinasi" data-smooth-scroll="destinasi"
+                       class="inline-block px-7 py-3 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md transition font-brand uppercase tracking-wider">
+                        Jelajahi Sekarang
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Layanan Pemesanan Tiket Wisata Section -->
+    <section id="services" class="bg-gray-50 pt-16 pb-24 border-t border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12" data-aos="fade-up">
+                <span class="section-title-line">Layanan</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 font-brand mt-2">
+                    Keunggulan Pemesanan Tiket di mlaku.io
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="service-card bg-white rounded-2xl p-6 flex items-center justify-between gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="0">
+                    <div class="text-right flex-1">
+                        <h4 class="text-lg font-bold text-gray-900 font-brand">Booking Tiket Wisata Online</h4>
+                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                            Pilih destinasi, tentukan tanggal kunjungan sesuai jadwal operasional buka, dan pesan tiket kapan saja tanpa antre di loket.
+                        </p>
+                    </div>
+                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
+                        <i class="fas fa-ticket-alt text-3xl text-[#13357B] service-icon"></i>
+                    </div>
+                </div>
+
+                <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="100">
+                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
+                        <i class="fas fa-qrcode text-3xl text-[#13357B] service-icon"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="text-lg font-bold text-gray-900 font-brand">E-Ticket QR &amp; Check-In Cepat</h4>
+                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                            Setiap tiket terbayar langsung menghasilkan kode unik, QR Code, dan Invoice PDF yang siap dipindai petugas di pintu masuk wisata.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="service-card bg-white rounded-2xl p-6 flex items-center justify-between gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="200">
+                    <div class="text-right flex-1">
+                        <h4 class="text-lg font-bold text-gray-900 font-brand">Metode Pembayaran Lengkap</h4>
+                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                            Selesaikan pembayaran tiket melalui Transfer Bank BCA, QRIS, maupun E-Wallet yang tersedia pada masing-masing destinasi.
+                        </p>
+                    </div>
+                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
+                        <i class="fas fa-credit-card text-3xl text-[#13357B] service-icon"></i>
+                    </div>
+                </div>
+
+                <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="300">
+                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
+                        <i class="fas fa-undo-alt text-3xl text-[#13357B] service-icon"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="text-lg font-bold text-gray-900 font-brand">Jaminan Pengajuan Refund</h4>
+                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                            Rencana liburan berubah atau wisata mendadak tutup? Ajukan pengembalian dana dengan status pemrosesan yang transparan.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Overlapping Blue Pill Search Bar (Di antara Layanan dan Destinasi Wisata) -->
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20" data-aos="fade-up" data-aos-delay="100">
         <div class="bg-travela-navy/95 backdrop-blur-md rounded-3xl md:rounded-full p-4 md:p-5 shadow-2xl border border-white/20">
             <form action="{{ route('wisata.index') }}#destinasi" method="GET" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
@@ -93,125 +212,6 @@
         <!-- Daftar Card Destinasi Wisata -->
         <div id="wisata-list-container">
             @include('wisata.list')
-        </div>
-    </section>
-
-    <!-- Tentang Kami Section (mlaku.io) -->
-    <section id="about" class="bg-white py-16 border-t border-gray-100 overflow-hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div class="lg:col-span-5" data-aos="fade-right">
-                <div class="about-frame rounded-xl overflow-hidden shadow-xl">
-                    <img src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80"
-                         alt="Tentang mlaku.io"
-                         class="w-full h-[380px] object-cover">
-                </div>
-            </div>
-            <div class="lg:col-span-7 space-y-5" data-aos="fade-left" data-aos-delay="100">
-                <div class="flex items-center space-x-3">
-                    <span class="text-xs uppercase font-bold tracking-widest text-travela-navy font-brand">Tentang Kami</span>
-                    <span class="w-10 h-0.5 bg-travela-navy"></span>
-                </div>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 font-brand">
-                    Selamat Datang di <span class="text-travela-navy">mlaku.io</span>
-                </h2>
-                <p class="text-sm text-gray-600 leading-relaxed">
-                    <strong>mlaku.io</strong> adalah platform pemesanan tiket wisata digital yang menghubungkan wisatawan langsung dengan pengelola destinasi terbaik di seluruh Indonesia. Mulai dari memilih tanggal kunjungan, pembayaran online, hingga check-in dengan QR e-ticket di gerbang masuk dapat dilakukan dalam satu tempat.
-                </p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-sm text-gray-700 font-medium">
-                    <div class="flex items-center space-x-2">
-                        <i class="fas fa-arrow-right text-travela-navy"></i>
-                        <span>E-Ticket Resmi &amp; Terverifikasi QR</span>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <i class="fas fa-arrow-right text-travela-navy"></i>
-                        <span>Jadwal Kunjungan Real-Time</span>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <i class="fas fa-arrow-right text-travela-navy"></i>
-                        <span>Pembayaran Aman &amp; Beragam Metode</span>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <i class="fas fa-arrow-right text-travela-navy"></i>
-                        <span>Invoice PDF Instan Setiap Transaksi</span>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <i class="fas fa-arrow-right text-travela-navy"></i>
-                        <span>Pengajuan Refund Transparan</span>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <i class="fas fa-arrow-right text-travela-navy"></i>
-                        <span>Kupon Promo Khusus Pelanggan Setia</span>
-                    </div>
-                </div>
-                <div class="pt-4">
-                    <a href="#destinasi" data-smooth-scroll="destinasi"
-                       class="inline-block px-7 py-3 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md transition font-brand uppercase tracking-wider">
-                        Jelajahi Sekarang
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Layanan Pemesanan Tiket Wisata Section -->
-    <section id="services" class="bg-gray-50 py-16 border-t border-gray-100">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-12" data-aos="fade-up">
-                <span class="section-title-line">Layanan</span>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 font-brand mt-2">
-                    Keunggulan Pemesanan Tiket di mlaku.io
-                </h2>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="service-card bg-white rounded-2xl p-6 flex items-center justify-between gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="0">
-                    <div class="text-right flex-1">
-                        <h4 class="text-lg font-bold text-gray-900 font-brand">Booking Tiket Wisata Online</h4>
-                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">
-                            Pilih destinasi, tentukan tanggal kunjungan sesuai jadwal operasional buka, dan pesan tiket kapan saja tanpa antre di loket.
-                        </p>
-                    </div>
-                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
-                        <i class="fas fa-ticket-alt text-3xl text-[#13357B] service-icon"></i>
-                    </div>
-                </div>
-
-                <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="100">
-                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
-                        <i class="fas fa-qrcode text-3xl text-[#13357B] service-icon"></i>
-                    </div>
-                    <div class="flex-1">
-                        <h4 class="text-lg font-bold text-gray-900 font-brand">E-Ticket QR &amp; Check-In Cepat</h4>
-                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">
-                            Setiap tiket terbayar langsung menghasilkan kode unik, QR Code, dan Invoice PDF yang siap dipindai petugas di pintu masuk wisata.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="service-card bg-white rounded-2xl p-6 flex items-center justify-between gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="200">
-                    <div class="text-right flex-1">
-                        <h4 class="text-lg font-bold text-gray-900 font-brand">Metode Pembayaran Lengkap</h4>
-                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">
-                            Selesaikan pembayaran tiket melalui Transfer Bank BCA, QRIS, maupun E-Wallet yang tersedia pada masing-masing destinasi.
-                        </p>
-                    </div>
-                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
-                        <i class="fas fa-credit-card text-3xl text-[#13357B] service-icon"></i>
-                    </div>
-                </div>
-
-                <div class="service-card bg-white rounded-2xl p-6 flex items-center gap-5 shadow-sm" data-aos="fade-up" data-aos-delay="300">
-                    <div class="w-16 h-16 shrink-0 rounded-2xl bg-blue-50 flex items-center justify-center service-icon-box transition-colors duration-300">
-                        <i class="fas fa-undo-alt text-3xl text-[#13357B] service-icon"></i>
-                    </div>
-                    <div class="flex-1">
-                        <h4 class="text-lg font-bold text-gray-900 font-brand">Jaminan Pengajuan Refund</h4>
-                        <p class="text-xs text-gray-500 mt-1 leading-relaxed">
-                            Rencana liburan berubah atau wisata mendadak tutup? Ajukan pengembalian dana dengan status pemrosesan yang transparan.
-                        </p>
-                    </div>
-                </div>
-            </div>
         </div>
     </section>
 

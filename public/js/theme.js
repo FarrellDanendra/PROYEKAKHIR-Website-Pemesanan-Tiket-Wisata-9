@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // mlaku.io Navbar Scroll Spy & Smooth Scroll (khusus saat berada di halaman utama)
     const navLinks = document.querySelectorAll('.travela-nav-link[data-nav-section]');
-    const sections = ['home', 'destinasi', 'about', 'services', 'newsletter']
+    const sections = ['home', 'about', 'services', 'destinasi', 'newsletter']
         .map((id) => ({ id, el: document.getElementById(id) }))
         .filter((item) => item.el !== null);
 
