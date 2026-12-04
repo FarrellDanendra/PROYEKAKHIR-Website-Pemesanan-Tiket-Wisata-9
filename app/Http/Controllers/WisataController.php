@@ -44,14 +44,38 @@ class WisataController extends Controller
             $query->where('kategori_wisata_id', $request->input('kategori_id'));
         }
 
+        if ($request->filled('harga_min') && is_numeric($request->input('harga_min'))) {
+            $query->where('harga_tiket', '>=', max(0, (int) $request->input('harga_min')));
+        }
+
+        if ($request->filled('harga_max') && is_numeric($request->input('harga_max'))) {
+            $query->where('harga_tiket', '<=', max(0, (int) $request->input('harga_max')));
+        }
+
         $user = $request->user();
         if ($user && $user->hasRole('pengelola')) {
             $query->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$user->id]);
         }
 
-        $whitelistKolom = ['nama', 'harga_tiket', 'created_at'];
-        $sort = in_array($request->query('sort'), $whitelistKolom) ? $request->query('sort') : 'created_at';
-        $order = in_array(strtolower($request->query('order', '')), ['asc', 'desc']) ? strtolower($request->query('order')) : 'desc';
+        $sortInput = (string) $request->query('sort', 'created_at');
+        $orderInput = strtolower((string) $request->query('order', ''));
+
+        if ($sortInput === 'harga_asc') {
+            $sort = 'harga_tiket';
+            $order = 'asc';
+        } elseif ($sortInput === 'harga_desc') {
+            $sort = 'harga_tiket';
+            $order = 'desc';
+        } elseif ($sortInput === 'nama') {
+            $sort = 'nama';
+            $order = in_array($orderInput, ['asc', 'desc'], true) ? $orderInput : 'asc';
+        } elseif ($sortInput === 'harga_tiket') {
+            $sort = 'harga_tiket';
+            $order = in_array($orderInput, ['asc', 'desc'], true) ? $orderInput : 'desc';
+        } else {
+            $sort = 'created_at';
+            $order = in_array($orderInput, ['asc', 'desc'], true) ? $orderInput : 'desc';
+        }
 
         $query->orderBy($sort, $order);
 

@@ -71,20 +71,38 @@
                     </button>
                 </div>
 
-                <!-- Sidebar Rubick (Collapsible Menyisakan Icon saat Ditutup) -->
+                <!-- Mobile Backdrop Overlay -->
+                <div x-show="mobileSidebarOpen"
+                     x-transition:enter="transition-opacity ease-out duration-300"
+                     x-transition:enter-start="opacity-0"
+                     x-transition:enter-end="opacity-100"
+                     x-transition:leave="transition-opacity ease-in duration-200"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     @click="mobileSidebarOpen = false"
+                     style="display: none;"
+                     class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[2px] md:hidden"></div>
+
+                <!-- Sidebar Rubick (Collapsible di Desktop, Smooth Slide-in Drawer di Mobile) -->
                 <aside id="rubick-sidebar"
                        :class="[
-                           mobileSidebarOpen ? 'flex' : 'hidden md:flex',
+                           mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
                            sidebarOpen ? 'pr-4' : 'rubick-sidebar-collapsed px-2'
                        ]"
-                       class="rubick-sidebar text-white flex-col shrink-0 pb-6 overflow-y-auto rubick-sidebar-scroll md:sticky md:top-5 md:max-h-[calc(100vh-2.5rem)]">
+                       class="rubick-sidebar text-white flex flex-col shrink-0 pb-6 overflow-y-auto rubick-sidebar-scroll fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-out md:sticky md:top-5 md:inset-y-auto md:z-auto md:max-h-[calc(100vh-2.5rem)]">
                     <!-- Brand Header (Hanya Logo mlaku.io) -->
                     <div class="h-16 flex items-center border-b border-white/10 mb-5 shrink-0"
-                         :class="sidebarOpen ? 'px-4 justify-start' : 'justify-center px-1'">
+                         :class="sidebarOpen ? 'px-4 justify-between md:justify-start' : 'justify-center px-1'">
                         <a href="{{ route('dashboard') }}" class="font-brand text-xl font-extrabold tracking-wide text-white">
                             <span x-show="sidebarOpen">mlaku.io</span>
                             <span x-show="!sidebarOpen" style="display: none;" title="mlaku.io">M</span>
                         </a>
+                        <button type="button"
+                                @click="mobileSidebarOpen = false"
+                                class="md:hidden w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
+                                aria-label="Tutup Menu Sidebar">
+                            <i class="fas fa-times text-sm"></i>
+                        </button>
                     </div>
 
                     <!-- Menu Navigasi Sidebar -->

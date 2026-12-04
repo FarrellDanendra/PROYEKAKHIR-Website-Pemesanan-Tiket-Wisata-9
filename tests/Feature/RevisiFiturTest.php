@@ -1048,4 +1048,70 @@ class RevisiFiturTest extends TestCase
         $pengelolaView->assertDontSee('QR Code E-Tiket (Tunjukkan ke Petugas)');
         $pengelolaView->assertDontSee('id="ticket-qrcode"', false);
     }
+
+    public function test_testimoni_lightbox_kelola_gambar_mobile_sidebar_and_harga_filter(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+        $wisatawan = $this->createUserWithRole('wisatawan');
+
+        $wMurah = $this->createWisata($pengelola, [
+            'nama' => 'Wisata Murah',
+            'harga_tiket' => 15000,
+            'gambar' => 'https://example.com/foto-url.jpg',
+        ]);
+        $wSedang = $this->createWisata($pengelola, [
+            'nama' => 'Wisata Sedang',
+            'harga_tiket' => 35000,
+            'gambar' => 'wisata/foto-lokal.jpg',
+        ]);
+        $wMahal = $this->createWisata($pengelola, [
+            'nama' => 'Wisata Mahal',
+            'harga_tiket' => 80000,
+            'gambar' => 'storage/wisata/foto-prefixed.jpg',
+        ]);
+
+        // 1. Testimoni dengan beberapa media menampilkan lightbox & navigasi kanan-kiri
+        Testimoni::create([
+            'user_id' => $wisatawan->id,
+            'wisata_id' => $wMurah->id,
+            'rating' => 5,
+            'pesan' => 'Bagus sekali!',
+            'media' => [
+                ['type' => 'image', 'path' => 'testimoni/foto1.jpg'],
+                ['type' => 'video', 'path' => 'testimoni/video1.mp4'],
+            ],
+        ]);
+        $detail = $this->get(route('wisata.show', $wMurah));
+        $detail->assertOk();
+        $detail->assertSee('openLightbox', false);
+        $detail->assertSee('prevMedia()', false);
+        $detail->assertSee('nextMedia()', false);
+
+        // 2. Tabel kelola wisata menampilkan gambar URL eksternal maupun storage lokal dengan benar
+        $manage = $this->actingAs($pengelola)->get(route('wisata.manage'));
+        $manage->assertOk();
+        $manage->assertSee('https://example.com/foto-url.jpg', false);
+        $manage->assertSee('storage/wisata/foto-lokal.jpg', false);
+        $manage->assertDontSee('storage/https://example.com', false);
+        // 3. Sidebar mobile menggunakan transisi slide yang halus
+        $manage->assertSee('-translate-x-full md:translate-x-0', false);
+
+        // 4. Filter kisaran harga & urutan harga terendah / tertinggi
+        $rangeResp = $this->get(route('wisata.index', [
+            'harga_min' => 20000,
+            'harga_max' => 50000,
+        ]));
+        $rangeResp->assertOk();
+        $rangeResp->assertSee('Wisata Sedang');
+        $rangeResp->assertDontSee('Wisata Murah');
+        $rangeResp->assertDontSee('Wisata Mahal');
+
+        $ascResp = $this->get(route('wisata.index', ['sort' => 'harga_asc']));
+        $ascResp->assertOk();
+        $ascResp->assertSeeInOrder(['Wisata Murah', 'Wisata Sedang', 'Wisata Mahal']);
+
+        $descResp = $this->get(route('wisata.index', ['sort' => 'harga_desc']));
+        $descResp->assertOk();
+        $descResp->assertSeeInOrder(['Wisata Mahal', 'Wisata Sedang', 'Wisata Murah']);
+    }
 }

@@ -54,9 +54,27 @@
                         @forelse ($wisatas as $w)
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="px-6 py-4">
+                                    @php
+                                        $gambarSrc = null;
+                                        if ($w->gambar) {
+                                            if (\Illuminate\Support\Str::startsWith($w->gambar, ['data:', 'http://', 'https://'])) {
+                                                $gambarSrc = $w->gambar;
+                                            } elseif (\Illuminate\Support\Str::startsWith(ltrim($w->gambar, '/'), 'storage/')) {
+                                                $gambarSrc = asset(ltrim($w->gambar, '/'));
+                                            } else {
+                                                $gambarSrc = asset('storage/' . ltrim($w->gambar, '/'));
+                                            }
+                                        }
+                                    @endphp
                                     <div class="flex items-center gap-3">
-                                        @if ($w->gambar)
-                                            <img src="{{ asset('storage/' . $w->gambar) }}" alt="{{ $w->nama }}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
+                                        @if ($gambarSrc)
+                                            <img src="{{ $gambarSrc }}"
+                                                 alt="{{ $w->nama }}"
+                                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                                                 class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
+                                            <div class="hidden w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
+                                                <i class="fas fa-image"></i>
+                                            </div>
                                         @else
                                             <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
                                                 <i class="fas fa-image"></i>

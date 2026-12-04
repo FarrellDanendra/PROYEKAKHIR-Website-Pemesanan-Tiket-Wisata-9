@@ -374,8 +374,35 @@
                     </div>
                 @endauth
 
-                <!-- Daftar Testimoni Wisata Ini (Dengan Foto & Video) -->
-                <div class="space-y-4">
+                <!-- Daftar Testimoni Wisata Ini (Dengan Foto & Video + Lightbox Preview) -->
+                <div class="space-y-4"
+                     x-data="{
+                        lightboxOpen: false,
+                        mediaItems: [],
+                        currentIndex: 0,
+                        openLightbox(items, index) {
+                            this.mediaItems = items;
+                            this.currentIndex = index;
+                            this.lightboxOpen = true;
+                            document.body.style.overflow = 'hidden';
+                        },
+                        closeLightbox() {
+                            this.lightboxOpen = false;
+                            this.mediaItems = [];
+                            document.body.style.overflow = '';
+                        },
+                        prevMedia() {
+                            if (this.mediaItems.length <= 1) return;
+                            this.currentIndex = (this.currentIndex - 1 + this.mediaItems.length) % this.mediaItems.length;
+                        },
+                        nextMedia() {
+                            if (this.mediaItems.length <= 1) return;
+                            this.currentIndex = (this.currentIndex + 1) % this.mediaItems.length;
+                        }
+                     }"
+                     @keydown.window.escape="if (lightboxOpen) closeLightbox()"
+                     @keydown.window.arrow-left="if (lightboxOpen) prevMedia()"
+                     @keydown.window.arrow-right="if (lightboxOpen) nextMedia()">
                     @forelse ($wisata->testimonis as $testi)
                         <div class="p-5 rounded-2xl border border-gray-100 bg-gray-50/60 space-y-3" data-aos="fade-up" data-aos-delay="{{ min($loop->index * 50, 200) }}">
                             <div class="flex items-center justify-between">
@@ -421,21 +448,41 @@
                             <p class="text-sm text-gray-700 leading-relaxed">{{ $testi->pesan }}</p>
 
                             @if (is_array($testi->media) && count($testi->media) > 0)
+                                @php
+                                    $resolvedMedia = collect($testi->media)->map(function ($m) {
+                                        $mediaPath = $m['path'] ?? '';
+                                        $mediaSrc = \Illuminate\Support\Str::startsWith($mediaPath, ['data:', 'http://', 'https://'])
+                                            ? $mediaPath
+                                            : asset('storage/' . ltrim($mediaPath, '/'));
+                                        return [
+                                            'type' => ($m['type'] ?? 'image') === 'video' ? 'video' : 'image',
+                                            'src' => $mediaSrc,
+                                        ];
+                                    })->values()->all();
+                                @endphp
                                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                                    @foreach ($testi->media as $m)
-                                        @php
-                                            $mediaPath = $m['path'] ?? '';
-                                            $mediaSrc = \Illuminate\Support\Str::startsWith($mediaPath, ['data:', 'http://', 'https://'])
-                                                ? $mediaPath
-                                                : asset('storage/' . $mediaPath);
-                                        @endphp
-                                        @if (($m['type'] ?? '') === 'video')
-                                            <video controls class="w-full h-32 object-cover rounded-xl border border-gray-200 bg-black">
-                                                <source src="{{ $mediaSrc }}">
-                                            </video>
-                                        @else
-                                            <img src="{{ $mediaSrc }}" alt="Foto Testimoni" class="w-full h-32 object-cover rounded-xl border border-gray-200">
-                                        @endif
+                                    @foreach ($resolvedMedia as $mIdx => $m)
+                                        <button type="button"
+                                                @click='openLightbox(@json($resolvedMedia), {{ $mIdx }})'
+                                                class="group relative w-full h-32 rounded-xl overflow-hidden border border-gray-200 bg-black/5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#13357B]">
+                                            @if ($m['type'] === 'video')
+                                                <video muted preload="metadata" class="w-full h-full object-cover bg-black pointer-events-none">
+                                                    <source src="{{ $m['src'] }}">
+                                                </video>
+                                                <span class="absolute inset-0 bg-black/30 group-hover:bg-black/45 flex items-center justify-center transition">
+                                                    <span class="w-10 h-10 rounded-full bg-white/90 text-[#13357B] flex items-center justify-center shadow-md group-hover:scale-110 transition">
+                                                        <i class="fas fa-play text-xs ml-0.5"></i>
+                                                    </span>
+                                                </span>
+                                            @else
+                                                <img src="{{ $m['src'] }}" alt="Foto Testimoni" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                                <span class="absolute inset-0 bg-black/0 group-hover:bg-black/25 flex items-center justify-center transition">
+                                                    <span class="opacity-0 group-hover:opacity-100 w-9 h-9 rounded-full bg-white/90 text-[#13357B] flex items-center justify-center shadow transition">
+                                                        <i class="fas fa-search-plus text-xs"></i>
+                                                    </span>
+                                                </span>
+                                            @endif
+                                        </button>
                                     @endforeach
                                 </div>
                             @endif
@@ -443,6 +490,61 @@
                     @empty
                         <p class="text-sm text-gray-400 text-center py-6">Belum ada testimoni untuk destinasi wisata ini. Jadilah yang pertama!</p>
                     @endforelse
+
+                    <!-- Modal Lightbox Media Testimoni (Geser Kanan / Kiri) -->
+                    <div x-show="lightboxOpen"
+                         x-transition.opacity.duration.200ms
+                         style="display: none;"
+                         @click.self="closeLightbox()"
+                         class="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+                        <button type="button"
+                                @click="closeLightbox()"
+                                aria-label="Tutup pratinjau"
+                                class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+                            <i class="fas fa-times text-lg"></i>
+                        </button>
+
+                        <button type="button"
+                                x-show="mediaItems.length > 1"
+                                @click="prevMedia()"
+                                aria-label="Media sebelumnya"
+                                class="absolute left-3 sm:left-6 z-20 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition shadow-lg">
+                            <i class="fas fa-chevron-left text-base"></i>
+                        </button>
+
+                        <div class="relative max-w-4xl w-full flex flex-col items-center justify-center gap-3" @click.stop>
+                            <template x-if="mediaItems[currentIndex]">
+                                <div class="w-full flex items-center justify-center">
+                                    <template x-if="mediaItems[currentIndex].type === 'video'">
+                                        <video :key="mediaItems[currentIndex].src"
+                                               controls
+                                               autoplay
+                                               class="max-h-[80vh] max-w-full rounded-2xl shadow-2xl bg-black border border-white/10">
+                                            <source :src="mediaItems[currentIndex].src">
+                                        </video>
+                                    </template>
+                                    <template x-if="mediaItems[currentIndex].type !== 'video'">
+                                        <img :src="mediaItems[currentIndex].src"
+                                             alt="Detail Media Testimoni"
+                                             class="max-h-[80vh] max-w-full object-contain rounded-2xl shadow-2xl border border-white/10">
+                                    </template>
+                                </div>
+                            </template>
+
+                            <div x-show="mediaItems.length > 1"
+                                 class="px-3.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold tracking-wider">
+                                <span x-text="(currentIndex + 1) + ' / ' + mediaItems.length"></span>
+                            </div>
+                        </div>
+
+                        <button type="button"
+                                x-show="mediaItems.length > 1"
+                                @click="nextMedia()"
+                                aria-label="Media berikutnya"
+                                class="absolute right-3 sm:right-6 z-20 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition shadow-lg">
+                            <i class="fas fa-chevron-right text-base"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
