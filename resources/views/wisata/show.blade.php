@@ -93,7 +93,7 @@
                         $tutupMulaiStr = $wisata->tanggal_tutup_mulai ? $wisata->tanggal_tutup_mulai->toDateString() : '';
                         $tutupSelesaiStr = $wisata->tanggal_tutup_selesai ? $wisata->tanggal_tutup_selesai->toDateString() : $tutupMulaiStr;
                     @endphp
-                    <div class="bg-slate-50 rounded-2xl p-6 sm:p-8 border border-slate-200"
+                    <div class="bg-slate-50 rounded-2xl p-4 sm:p-8 border border-slate-200"
                          x-data="{
                             statusBuka: {{ $wisata->status_buka ? 'true' : 'false' }},
                             todayStr: '{{ \Carbon\Carbon::today('Asia/Jakarta')->toDateString() }}',
@@ -204,29 +204,29 @@
                             <input type="hidden" name="tanggal_kunjungan" :value="selectedDate">
 
                             <!-- Kalender Grid 7 Kolom -->
-                            <div class="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 shadow-sm">
-                                <div class="flex items-center justify-center mb-4">
+                            <div class="bg-white rounded-2xl border border-gray-200 p-3 sm:p-5 shadow-sm">
+                                <div class="flex items-center justify-center mb-3 sm:mb-4">
                                     <h4 class="text-sm sm:text-base font-extrabold text-gray-900 font-brand tracking-wide"
                                         x-text="monthNames[viewMonth] + ' ' + viewYear"></h4>
                                 </div>
 
                                 <!-- Header Nama Hari -->
-                                <div class="grid grid-cols-7 gap-1.5 text-center mb-2 pb-2 border-b border-gray-100">
-                                    <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Senin</span><span class="sm:hidden">Sen</span></div>
-                                    <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Selasa</span><span class="sm:hidden">Sel</span></div>
-                                    <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Rabu</span><span class="sm:hidden">Rab</span></div>
-                                    <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Kamis</span><span class="sm:hidden">Kam</span></div>
-                                    <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Jumat</span><span class="sm:hidden">Jum</span></div>
-                                    <div class="text-[11px] font-bold uppercase tracking-wider text-blue-600"><span class="hidden sm:inline">Sabtu</span><span class="sm:hidden">Sab</span></div>
-                                    <div class="text-[11px] font-bold uppercase tracking-wider text-rose-500"><span class="hidden sm:inline">Minggu</span><span class="sm:hidden">Min</span></div>
+                                <div class="grid grid-cols-7 gap-1 sm:gap-1.5 text-center mb-2 pb-2 border-b border-gray-100">
+                                    <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Senin</span><span class="sm:hidden">Sen</span></div>
+                                    <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Selasa</span><span class="sm:hidden">Sel</span></div>
+                                    <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Rabu</span><span class="sm:hidden">Rab</span></div>
+                                    <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Kamis</span><span class="sm:hidden">Kam</span></div>
+                                    <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-gray-500"><span class="hidden sm:inline">Jumat</span><span class="sm:hidden">Jum</span></div>
+                                    <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-600"><span class="hidden sm:inline">Sabtu</span><span class="sm:hidden">Sab</span></div>
+                                    <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-rose-500"><span class="hidden sm:inline">Minggu</span><span class="sm:hidden">Min</span></div>
                                 </div>
 
                                 <!-- Grid Angka Tanggal -->
-                                <div class="grid grid-cols-7 gap-1.5">
+                                <div class="grid grid-cols-7 gap-1 sm:gap-1.5">
                                     <template x-for="cell in calendarCells()" :key="cell.key">
                                         <div>
                                             <template x-if="cell.empty">
-                                                <div class="h-10 sm:h-11"></div>
+                                                <div class="h-9 sm:h-11"></div>
                                             </template>
                                             <template x-if="!cell.empty">
                                                 <button type="button"
@@ -239,7 +239,7 @@
                                                             : (selectedDate === cell.dateStr
                                                                 ? 'bg-[#13357B] text-white border-[#13357B] shadow-md ring-2 ring-blue-300'
                                                                 : 'bg-white text-gray-800 border-gray-200 hover:border-blue-400 hover:bg-blue-50/60 cursor-pointer')"
-                                                        class="w-full h-10 sm:h-11 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center transition"
+                                                        class="w-full h-9 sm:h-11 rounded-lg sm:rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center transition"
                                                         x-text="cell.day">
                                                 </button>
                                             </template>
@@ -268,21 +268,21 @@
 
                             <!-- Ringkasan & Submit -->
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-200">
-                                <div class="flex items-center gap-6">
-                                    <div>
-                                        <label for="jumlah_tiket" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 w-full sm:w-auto">
+                                    <div class="bg-white p-3.5 sm:p-0 sm:bg-transparent rounded-xl border border-gray-200 sm:border-0 flex items-center justify-between sm:block">
+                                        <label for="jumlah_tiket" class="block text-xs font-bold uppercase tracking-wider text-gray-500 sm:mb-1">
                                             Jumlah Tiket
                                         </label>
                                         <input type="number" name="jumlah_tiket" id="jumlah_tiket" min="1" max="20" x-model.number="jumlahTiket"
-                                               class="w-24 rounded-xl border-gray-300 text-sm font-bold">
+                                               class="w-24 rounded-xl border-gray-300 text-sm font-bold text-center sm:text-left">
                                     </div>
-                                    <div>
-                                        <span class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Tanggal Terpilih</span>
-                                        <span class="text-sm font-bold text-gray-800" x-text="selectedDate"></span>
+                                    <div class="bg-white p-3.5 sm:p-0 sm:bg-transparent rounded-xl border border-gray-200 sm:border-0 flex items-center justify-between sm:block">
+                                        <span class="block text-xs font-bold uppercase tracking-wider text-gray-500 sm:mb-1">Tanggal Terpilih</span>
+                                        <span class="text-sm font-bold text-gray-800 whitespace-nowrap" x-text="selectedDate"></span>
                                     </div>
-                                    <div>
-                                        <span class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Total Biaya</span>
-                                        <span class="text-xl font-black text-emerald-600 font-brand" x-text="'Rp ' + (harga * (jumlahTiket || 1)).toLocaleString('id-ID')"></span>
+                                    <div class="bg-white p-3.5 sm:p-0 sm:bg-transparent rounded-xl border border-gray-200 sm:border-0 flex items-center justify-between sm:block">
+                                        <span class="block text-xs font-bold uppercase tracking-wider text-gray-500 sm:mb-1">Total Biaya</span>
+                                        <span class="text-lg sm:text-xl font-black text-emerald-600 font-brand whitespace-nowrap" x-text="'Rp ' + (harga * (jumlahTiket || 1)).toLocaleString('id-ID')"></span>
                                     </div>
                                 </div>
 
