@@ -17,7 +17,7 @@
 
         <div x-show="open" x-transition
              style="display: none;"
-             class="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+             class="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
             <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <span class="font-brand font-bold text-sm text-slate-800">Notifikasi</span>

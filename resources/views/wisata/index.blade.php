@@ -246,15 +246,15 @@
                     Progres Pembelian Tiket Anda: {{ $userPurchases }}/3
                 </p>
             @endauth
-            <form action="{{ route('subscribe') }}" method="POST" class="mt-4 flex flex-col sm:flex-row items-center gap-2 bg-white p-1.5 rounded-full max-w-xl mx-auto shadow-xl">
+            <form action="{{ route('subscribe') }}" method="POST" class="mt-4 flex flex-col sm:flex-row items-center gap-2 bg-white p-2.5 sm:p-1.5 rounded-2xl sm:rounded-full max-w-xl mx-auto shadow-xl">
                 @csrf
                 <input type="email" name="email" required
                        pattern="[a-zA-Z0-9._%+-]+@gmail\.com"
                        title="Email wajib menggunakan domain @gmail.com (contoh: pengguna@gmail.com)."
                        value="{{ old('email', auth()->user()->email ?? '') }}"
                        placeholder="Masukkan alamat email @gmail.com Anda..."
-                       class="flex-1 px-5 py-2.5 text-sm text-gray-800 border-none focus:ring-0 rounded-full">
-                <button type="submit" class="w-full sm:w-auto px-7 py-2.5 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-full transition font-brand uppercase tracking-wider">
+                       class="w-full sm:flex-1 px-4 sm:px-5 py-2.5 text-sm text-gray-800 border-none focus:ring-0 rounded-xl sm:rounded-full text-center sm:text-left">
+                <button type="submit" class="w-full sm:w-auto px-7 py-3 sm:py-2.5 bg-travela-navy hover:bg-blue-900 text-white text-xs font-bold rounded-xl sm:rounded-full transition font-brand uppercase tracking-wider">
                     Berlangganan
                 </button>
             </form>
