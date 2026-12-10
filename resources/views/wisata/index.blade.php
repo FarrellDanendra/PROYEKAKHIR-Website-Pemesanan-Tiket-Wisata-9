@@ -139,20 +139,38 @@
         </div>
     </section>
 
-    <!-- Overlapping Blue Pill Search Bar & Filter Harga (Di antara Layanan dan Destinasi Wisata) -->
+    <!-- Overlapping Blue Pill Search Bar & Filter (Layout 2 Baris Rapi) -->
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20" data-aos="fade-up" data-aos-delay="100">
-        <div class="bg-travela-navy/95 backdrop-blur-md rounded-3xl p-4 md:p-5 shadow-2xl border border-white/20">
+        <div class="bg-travela-navy/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 shadow-2xl border border-white/20"
+             x-data="{
+                provinsiMap: @js($provinsiKabupatenMap),
+                allKabupaten: @js($kabupatens),
+                selectedProvinsi: @js((string) request('provinsi', '')),
+                selectedKabupaten: @js((string) request('kabupaten', '')),
+                get availableKabupatens() {
+                    if (this.selectedProvinsi && this.provinsiMap[this.selectedProvinsi]) {
+                        return this.provinsiMap[this.selectedProvinsi];
+                    }
+                    return this.allKabupaten;
+                }
+             }"
+             x-init="$watch('selectedProvinsi', () => {
+                if (selectedKabupaten && !availableKabupatens.includes(selectedKabupaten)) {
+                    selectedKabupaten = '';
+                }
+             })">
             <form action="{{ route('wisata.index') }}#destinasi" method="GET" class="space-y-3">
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-                    <div class="md:col-span-4">
+                <!-- Baris 1: Cari Destinasi, Kategori, Provinsi, Kabupaten/Kota -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+                    <div class="lg:col-span-3">
                         <input type="text" name="cari" id="cari" value="{{ request('cari') }}"
-                               placeholder="Cari nama destinasi atau lokasi..."
-                               class="w-full px-5 py-3 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-800">
+                               placeholder="Cari nama destinasi..."
+                               class="w-full h-11 px-5 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-800">
                     </div>
 
-                    <div class="md:col-span-3">
+                    <div class="lg:col-span-3">
                         <select name="kategori_id" id="kategori_id"
-                                class="w-full px-4 py-3 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-700">
+                                class="w-full h-11 px-4 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-700">
                             <option value="">Semua Kategori</option>
                             @foreach ($kategoris as $kat)
                                 <option value="{{ $kat->id }}" {{ request('kategori_id') == $kat->id ? 'selected' : '' }}>
@@ -162,47 +180,65 @@
                         </select>
                     </div>
 
-                    <div class="md:col-span-3">
+                    <div class="lg:col-span-3">
+                        <select name="provinsi" id="provinsi" x-model="selectedProvinsi"
+                                class="w-full h-11 px-4 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-700">
+                            <option value="">Semua Provinsi</option>
+                            @foreach ($provinsis as $prov)
+                                <option value="{{ $prov }}">{{ $prov }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="lg:col-span-3">
+                        <select name="kabupaten" id="kabupaten" x-model="selectedKabupaten"
+                                class="w-full h-11 px-4 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-700">
+                            <option value="">Semua Kabupaten/Kota</option>
+                            <template x-for="kab in availableKabupatens" :key="kab">
+                                <option :value="kab" :selected="selectedKabupaten === kab" x-text="kab"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Baris 2: Kisaran Harga Tiket, Urutkan, & Tombol Cari -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center pt-3 border-t border-white/15">
+                    <div class="sm:col-span-2 lg:col-span-3 text-xs font-semibold text-blue-100 flex items-center gap-2 px-1">
+                        <i class="fas fa-sliders-h text-blue-300"></i>
+                        <span>Kisaran Harga Tiket (Rp):</span>
+                    </div>
+                    <div class="lg:col-span-2">
+                        <input type="number" name="harga_min" id="harga_min" min="0" step="1000"
+                               value="{{ request('harga_min') }}"
+                               placeholder="Harga Minimum"
+                               class="w-full h-11 px-4 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-800">
+                    </div>
+                    <div class="lg:col-span-2">
+                        <input type="number" name="harga_max" id="harga_max" min="0" step="1000"
+                               value="{{ request('harga_max') }}"
+                               placeholder="Harga Maksimum"
+                               class="w-full h-11 px-4 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-800">
+                    </div>
+                    <div class="lg:col-span-3">
                         <select name="sort" id="sort"
-                                class="w-full px-4 py-3 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-700">
+                                class="w-full h-11 px-4 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-700">
                             <option value="created_at" {{ request('sort', 'created_at') === 'created_at' ? 'selected' : '' }}>Urutkan: Terbaru</option>
                             <option value="nama" {{ request('sort') === 'nama' ? 'selected' : '' }}>Nama (A-Z)</option>
                             <option value="harga_asc" {{ request('sort') === 'harga_asc' ? 'selected' : '' }}>Harga Terendah - Tertinggi</option>
                             <option value="harga_desc" {{ request('sort') === 'harga_desc' ? 'selected' : '' }}>Harga Tertinggi - Terendah</option>
                         </select>
                     </div>
-
-                    <div class="md:col-span-2 flex items-center justify-end gap-2">
+                    <div class="sm:col-span-2 lg:col-span-2 flex items-center justify-end gap-2">
                         <button type="submit"
-                                class="w-full md:w-auto px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-full shadow-lg transition uppercase tracking-wider font-brand">
+                                class="flex-1 lg:flex-none h-11 px-6 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-full shadow-lg transition uppercase tracking-wider font-brand">
                             Cari
                         </button>
-                        @if (request()->hasAny(['cari', 'kategori_id', 'sort', 'harga_min', 'harga_max']))
+                        @if (request()->hasAny(['cari', 'kategori_id', 'provinsi', 'kabupaten', 'daerah', 'sort', 'harga_min', 'harga_max']))
                             <a href="{{ route('wisata.index') }}#destinasi"
-                               class="px-4 py-3 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold rounded-full transition">
+                               class="h-11 inline-flex items-center px-4 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold rounded-full transition">
                                 Reset
                             </a>
                         @endif
-                    </div>
-                </div>
-
-                <!-- Filter Kisaran Harga Tiket -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 items-center pt-2 border-t border-white/15">
-                    <div class="md:col-span-4 text-xs font-semibold text-blue-100 flex items-center gap-2 px-1">
-                        <i class="fas fa-sliders-h text-blue-300"></i>
-                        <span>Kisaran Harga Tiket (Rp):</span>
-                    </div>
-                    <div class="md:col-span-4">
-                        <input type="number" name="harga_min" id="harga_min" min="0" step="1000"
-                               value="{{ request('harga_min') }}"
-                               placeholder="Harga Minimum (misal: 10000)"
-                               class="w-full px-4 py-2.5 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-800">
-                    </div>
-                    <div class="md:col-span-4">
-                        <input type="number" name="harga_max" id="harga_max" min="0" step="1000"
-                               value="{{ request('harga_max') }}"
-                               placeholder="Harga Maksimum (misal: 50000)"
-                               class="w-full px-4 py-2.5 text-sm rounded-full border-none focus:ring-2 focus:ring-blue-400 bg-white text-gray-800">
                     </div>
                 </div>
             </form>
@@ -220,7 +256,7 @@
 
         <!-- Category Filter Pills -->
         <div class="flex flex-wrap justify-center gap-2.5 mb-10" data-aos="fade-up" data-aos-delay="100">
-            <a href="{{ route('wisata.index') }}#destinasi"
+            <a href="{{ route('wisata.index', request()->except(['page', 'kategori_id'])) }}#destinasi"
                class="px-6 py-2 rounded-full text-xs font-bold font-brand uppercase tracking-wider transition border {{ !request('kategori_id') ? 'bg-[#13357B] text-white border-[#13357B] shadow-md' : 'bg-white text-[#13357B] border-[#13357B]/30 hover:bg-[#13357B] hover:border-[#13357B] hover:text-white' }}">
                 Semua
             </a>

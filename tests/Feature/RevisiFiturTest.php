@@ -1114,4 +1114,39 @@ class RevisiFiturTest extends TestCase
         $descResp->assertOk();
         $descResp->assertSeeInOrder(['Wisata Mahal', 'Wisata Sedang', 'Wisata Murah']);
     }
+
+    public function test_search_wisata_by_daerah(): void
+    {
+        $pengelola = $this->createUserWithRole('pengelola');
+
+        $wJatim = $this->createWisata($pengelola, [
+            'nama' => 'Gunung Bromo',
+            'lokasi' => 'Malang, Jawa Timur',
+            'status_buka' => true,
+        ]);
+        $wJateng = $this->createWisata($pengelola, [
+            'nama' => 'Candi Borobudur',
+            'lokasi' => 'Magelang, Jawa Tengah',
+            'status_buka' => true,
+        ]);
+
+        // Halaman utama menampilkan pilihan daerah populer (Jawa Timur, Jawa Tengah, dll.)
+        $home = $this->get(route('wisata.index'));
+        $home->assertOk();
+        $home->assertSee('Semua Daerah');
+        $home->assertSee('Jawa Timur');
+        $home->assertSee('Jawa Tengah');
+
+        // Klik/filter berdasarkan daerah 'Jawa Timur' menampilkan wisata di Jawa Timur saja
+        $jatimResp = $this->get(route('wisata.index', ['daerah' => 'Jawa Timur']));
+        $jatimResp->assertOk();
+        $jatimResp->assertSee($wJatim->nama);
+        $jatimResp->assertDontSee($wJateng->nama);
+
+        // Klik/filter berdasarkan daerah 'Jawa Tengah' menampilkan wisata di Jawa Tengah saja
+        $jatengResp = $this->get(route('wisata.index', ['daerah' => 'Jawa Tengah']));
+        $jatengResp->assertOk();
+        $jatengResp->assertSee($wJateng->nama);
+        $jatengResp->assertDontSee($wJatim->nama);
+    }
 }

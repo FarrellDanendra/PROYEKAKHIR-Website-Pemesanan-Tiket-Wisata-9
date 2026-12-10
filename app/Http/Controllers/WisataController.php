@@ -44,6 +44,21 @@ class WisataController extends Controller
             $query->where('kategori_wisata_id', $request->input('kategori_id'));
         }
 
+        if ($request->filled('daerah')) {
+            $daerah = trim((string) $request->input('daerah'));
+            $query->where('lokasi', 'like', "%{$daerah}%");
+        }
+
+        if ($request->filled('provinsi')) {
+            $provinsi = trim((string) $request->input('provinsi'));
+            $query->where('lokasi', 'like', "%{$provinsi}%");
+        }
+
+        if ($request->filled('kabupaten')) {
+            $kabupaten = trim((string) $request->input('kabupaten'));
+            $query->where('lokasi', 'like', "%{$kabupaten}%");
+        }
+
         if ($request->filled('harga_min') && is_numeric($request->input('harga_min'))) {
             $query->where('harga_tiket', '>=', max(0, (int) $request->input('harga_min')));
         }
@@ -82,11 +97,51 @@ class WisataController extends Controller
         $wisatas = $query->get();
         $kategoris = KategoriWisata::orderBy('nama')->get();
 
+        $provinsiKabupatenMap = [
+            'Yogyakarta' => ['Kota Yogyakarta', 'Sleman', 'Bantul', 'Gunungkidul', 'Kulon Progo'],
+            'Jawa Tengah' => ['Semarang', 'Magelang', 'Surakarta', 'Klaten', 'Karanganyar', 'Wonosobo', 'Banjarnegara', 'Banyumas', 'Jepara'],
+            'Jawa Timur' => ['Surabaya', 'Malang', 'Batu', 'Probolinggo', 'Banyuwangi', 'Pasuruan', 'Kediri', 'Blitar', 'Lumajang'],
+            'Jawa Barat' => ['Bandung', 'Bogor', 'Garut', 'Sukabumi', 'Cirebon', 'Pangandaran', 'Tasikmalaya', 'Subang'],
+            'Bali' => ['Denpasar', 'Badung', 'Gianyar', 'Tabanan', 'Buleleng', 'Karangasem', 'Klungkung'],
+            'DKI Jakarta' => ['Jakarta Pusat', 'Jakarta Utara', 'Jakarta Selatan', 'Jakarta Barat', 'Jakarta Timur', 'Kepulauan Seribu'],
+            'Banten' => ['Tangerang', 'Serang', 'Pandeglang', 'Lebak', 'Cilegon'],
+        ];
+
+        $lokasiList = Wisata::buka()
+            ->whereNotNull('lokasi')
+            ->where('lokasi', '!=', '')
+            ->pluck('lokasi');
+
+        foreach ($lokasiList as $loc) {
+            $parts = array_values(array_filter(array_map('trim', explode(',', (string) $loc))));
+            if (count($parts) >= 2) {
+                $prov = end($parts);
+                $kab = $parts[count($parts) - 2];
+                if (! isset($provinsiKabupatenMap[$prov])) {
+                    $provinsiKabupatenMap[$prov] = [];
+                }
+                if ($kab !== '' && ! in_array($kab, $provinsiKabupatenMap[$prov], true)) {
+                    $provinsiKabupatenMap[$prov][] = $kab;
+                }
+            }
+        }
+
+        $provinsis = array_keys($provinsiKabupatenMap);
+        $kabupatens = collect($provinsiKabupatenMap)->flatten()->unique()->sort()->values()->all();
+
         if ($request->ajax()) {
             return response()->view('wisata.list', compact('wisatas'));
         }
 
-        return view('wisata.index', compact('wisatas', 'kategoris', 'sort', 'order'));
+        return view('wisata.index', compact(
+            'wisatas',
+            'kategoris',
+            'provinsis',
+            'kabupatens',
+            'provinsiKabupatenMap',
+            'sort',
+            'order'
+        ));
     }
 
     public function manage(Request $request): View
